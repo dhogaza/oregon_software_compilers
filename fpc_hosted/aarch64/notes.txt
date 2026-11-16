@@ -47,6 +47,9 @@
 
 -- random stuff
 
+unpacking multiple fields from the same offset loads the memory value over and over
+again.  
+
 optimizing scratch register operations ...
 
 Use improve to walk the tree looking at procedures that are called in the
