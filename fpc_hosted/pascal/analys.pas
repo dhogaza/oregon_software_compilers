@@ -111,7 +111,6 @@ procedure exitblock(level: levelindex {level of block being exited} );
   var
     t: index; {top of debug file}
     i: index; {Induction variable}
-    p: entryptr; {used for access to names}
     regok: boolean; { true if we can assign vars to registers in this block }
     localvar: localvartype; { for writing to file }
     prevform: formptr; { for disposing forms created in this block }
@@ -143,13 +142,10 @@ procedure exitblock(level: levelindex {level of block being exited} );
         }
         if level > 0 then
           for i := oldtabletop + 1 to tabletop do
-            begin
-            p := @(bigtable[i]);
             { tell travrs about any var that may be assigned to a register }
-            if (p^.namekind = varname) and p^.allocated and
-               regok and p^.registercandidate then
-                 possibletemp(p);
-            end;
+            if (bigtable[i].namekind = varname) and bigtable[i].allocated and
+               regok and bigtable[i].registercandidate then
+                 possibletemp(@(bigtable[i]));
 
       { signal the end of local vars for this block }
 
@@ -176,8 +172,7 @@ procedure exitblock(level: levelindex {level of block being exited} );
           while t > threshold do
             begin
             namesdeclared := namesdeclared - 1;
-            p := @(bigtable[t]);
-            t := p^.nextname;
+            t := bigtable[t].nextname;
             end;
           keymap[i] := t;
           end;
@@ -219,15 +214,13 @@ procedure listundefprocs;
 }
 
   var
-    p, pp: entryptr; { used for access to name table entry }
     i: undefindex; { induction var for table scan }
 
 
   begin {listundefprocs}
     for i := display[level].oldundeftabletop + 1 to undeftabletop do
       begin
-      p := @(bigtable[undeftable[i].tableref]);
-      with p^, undeftable[i] do
+      with bigtable[undeftable[i].tableref], undeftable[i] do
         if namekind in [forwardproc, forwardfunc] then
           warnat(fwdundef, line, column)
         else if namekind = undefname then warnat(nameundef, line, column);
@@ -242,19 +235,17 @@ procedure listundeftypes;
 }
 
   var
-    p: entryptr; {used for access to name table entry}
     i: undefindex; {induction var for table scan}
 
 
   begin {listundeftypes}
     for i := display[level].oldundeftabletop + 1 to undeftabletop do
       begin
-      p := @(bigtable[undeftable[i].tableref]);
       with undeftable[i] do
         begin
-        if p^.namekind = undeftypename then
+        if bigtable[tableref].namekind = undeftypename then
           begin
-          with p^ do
+          with bigtable[tableref] do
             if namekind = undeftypename then
               begin
               if (typeindex = noneindex) then
@@ -275,7 +266,6 @@ procedure listundeflabels;
 
   var
     p: labelptr; { used for tracing the label list }
-
 
   begin {listundeflabels}
     p := display[level].labellist;
@@ -441,7 +431,6 @@ procedure enterident(id: integer; {scope id for entry}
 
   var
     key: integer; {identifier key from scanner}
-    p: entryptr; {used for access to name entry}
     t: index; {used for name search}
 
 
@@ -454,24 +443,22 @@ procedure enterident(id: integer; {scope id for entry}
       search(t);
       if id <> display[displaytop].blockid then
         begin
-        p := @(bigtable[t]);
-        if (t <> 0) and (p^.namekind in [undefname, undeftypename]) and
-           (p^.lastoccurrence >= lastscope) then
+        if (t <> 0) and (bigtable[t].namekind in [undefname, undeftypename]) and
+           (bigtable[t].lastoccurrence >= lastscope) then
           warn(duplicateident);
         searchsection(id, t);
         end;
       if t <> 0 then
         begin
-        p := @(bigtable[t]);
         if switcheverplus[multidef] and
-           (p^.namekind = varname) and
-           (p^.varalloc in [usealloc, definealloc]) then newindex := t
+           (bigtable[t].namekind = varname) and
+           (bigtable[t].varalloc in [usealloc, definealloc]) then newindex := t
         else
           begin
-          if (p^.lastoccurrence >= display[displaytop].scopeid) and
-             (p^.name <> id) or (p^.name = id) and
-             (undefok <> p^.namekind) then warn(duplicateident);
-          if (p^.name = id) and (p^.namekind = undefok) then newindex := t;
+          if (bigtable[t].lastoccurrence >= display[displaytop].scopeid) and
+             (bigtable[t].name <> id) or (bigtable[t].name = id) and
+             (undefok <> bigtable[t].namekind) then warn(duplicateident);
+          if (bigtable[t].name = id) and (bigtable[t].namekind = undefok) then newindex := t;
           end;
         end;
       end
@@ -486,27 +473,26 @@ procedure enterident(id: integer; {scope id for entry}
                                            1;
       if key > display[displaytop].highestkey then
         display[displaytop].highestkey := key;
-      p := @(bigtable[tabletop]);
-      p^.dbgsymbol := 0;
-      p^.nextname := keymap[key];
-      p^.name := id;
-      p^.namekind := noname;
-      p^.typeindex := noneindex;
-      p^.refdefined := false; {!!!}
-      p^.lastoccurrence := lastscope;
-      p^.vartype := noneindex;
-      p^.sparelink := 0; { pdb kludge, see dumpname }
-      p^.varalloc := normalalloc; { initialization needed for $multidef }
-      p^.allocated := false;
+      bigtable[tabletop].dbgsymbol := 0;
+      bigtable[tabletop].nextname := keymap[key];
+      bigtable[tabletop].name := id;
+      bigtable[tabletop].namekind := noname;
+      bigtable[tabletop].typeindex := noneindex;
+      bigtable[tabletop].refdefined := false; {!!!}
+      bigtable[tabletop].lastoccurrence := lastscope;
+      bigtable[tabletop].vartype := noneindex;
+      bigtable[tabletop].sparelink := 0; { pdb kludge, see dumpname }
+      bigtable[tabletop].varalloc := normalalloc; { initialization needed for $multidef }
+      bigtable[tabletop].allocated := false;
       if token = ident then
         begin
-        p^.charindex := thistoken.keypos;
-        p^.charlen := thistoken.right - thistoken.left + 1;
+        bigtable[tabletop].charindex := thistoken.keypos;
+        bigtable[tabletop].charlen := thistoken.right - thistoken.left + 1;
         end
       else
         begin
-        p^.charindex := 0;
-        p^.charlen := 0;
+        bigtable[tabletop].charindex := 0;
+        bigtable[tabletop].charlen := 0;
         end;
       keymap[key] := tabletop;
       newindex := tabletop;
@@ -557,7 +543,6 @@ procedure programheading;
 
     var
       identindex: index; {index to program parameter, if it exists}
-      idenp: entryptr; {used to refer to name entry}
 
 
     begin {oneprogramparam}
@@ -568,19 +553,17 @@ procedure programheading;
           begin
           enterlocalident(identindex, noname);
           enterundef(identindex);
-          idenp := @(bigtable[identindex]);
-          idenp^.namekind := undefname;
+          bigtable[identindex].namekind := undefname;
           end
         else
           begin
-          idenp := @(bigtable[identindex]);
-          if idenp^.programdecl then warn(duplicateident)
+          if bigtable[identindex].programdecl then warn(duplicateident)
           else if identindex = inputindex then inputdeclared := true
           else if identindex = outputindex then outputdeclared := true
           else warn(compilerwritererr);
           gettoken;
           end;
-        idenp^.programdecl := true;
+        bigtable[identindex].programdecl := true;
         end
       else
         begin
@@ -617,15 +600,12 @@ function getdbgsymbol(i: index):p_symbolindex;
   we know an entry has already been made, as in a
   name.
 }
-var p:entryptr; {The usual}
 
-begin {getdbgsymbol}
-if i = 0 then getdbgsymbol := 0
-else begin
-p := @(bigtable[i]);
-getdbgsymbol := p^.dbgsymbol;
-end;
-end   {getdbgsymbol};
+  begin {getdbgsymbol}
+    if i = 0 then getdbgsymbol := 0
+    else
+    getdbgsymbol := bigtable[i].dbgsymbol;
+  end   {getdbgsymbol};
 
 
 function create_type(typeindex:index) : unsignedword;
@@ -634,11 +614,6 @@ function create_type(typeindex:index) : unsignedword;
   special ones are simply defined (by create_simpleform) by
   a constant definition in dbghdr.  Ugly, in my opinion.
 }
-
-var
-  tp : entryptr;
-  p  : entryptr;
-  paramindex : index;
 
 begin {create_type}
   create_type := 0;
@@ -672,7 +647,6 @@ procedure onevar(id: integer; {Scope in which to enter ident}
 }
 
   var
-    p: entryptr; {used to access name entry}
     assignedaddress: operand; {holds ORIGIN value or external name, if any}
     defineflag: boolean; {true if this is a DEFINE variable}
     varblock: 0..maxvarptrs; {for calculating block number of USE/DEFINE var}
@@ -684,8 +658,7 @@ procedure onevar(id: integer; {Scope in which to enter ident}
   begin {onevar}
     {The following actually consumes the token}
     enterident(id, where, undefname);
-    p := @(bigtable[where]);
-    with p^ do
+    with bigtable[where] do
       begin
       if namekind <> undefname then programdecl := false;
       namekind := varkind;
@@ -863,7 +836,6 @@ procedure alloconeparam(t: index; { name entry for variable }
 }
 
   var
-    p: entryptr; {used for access to name entry}
     newoffset: addressrange; {offset of new variable}
     newvaralloc: allockind; {alloc must set this}
     unusedspace: boolean; {we skipped over some space in packed field}
@@ -871,12 +843,11 @@ procedure alloconeparam(t: index; { name entry for variable }
 
 
   begin {alloconeparam}
-    p := @(bigtable[t]);
-    p^.namekind := paramkind;
-    p^.vartype := f;
-    if p^.varalloc = noalloc then
+    bigtable[t].namekind := paramkind;
+    bigtable[t].vartype := f;
+    if bigtable[t].varalloc = noalloc then
       begin
-      allocparam(p, a, typelen, paramsize, blocksize, regparams, overflowed);
+      allocparam(@(bigtable[t]), a, typelen, paramsize, blocksize, regparams, overflowed);
       if overflowed then warnbefore(bigblockerr);
       end
     else warnbefore(compilerwritererr);
@@ -903,7 +874,6 @@ procedure alloconevar(t: index; { name entry for variable }
 }
 
   var
-    p: entryptr; {used for access to name entry}
     newoffset: addressrange; {offset of new variable}
     newvaralloc: allockind; {alloc must set this}
     unusedspace: boolean; {we skipped over some space in packed field}
@@ -911,28 +881,27 @@ procedure alloconevar(t: index; { name entry for variable }
 
 
   begin {alloconevar}
-    p := @(bigtable[t]);
-    p^.namekind := varkind;
-    p^.allocated := true;
+    bigtable[t].namekind := varkind;
+    bigtable[t].allocated := true;
 
-    if switcheverplus[multidef] and (p^.namekind = varname) and
-       (p^.varalloc in [usealloc, definealloc]) and
-       not identical(p^.vartype, f) then warn(badmultidef);
+    if switcheverplus[multidef] and (bigtable[t].namekind = varname) and
+       (bigtable[t].varalloc in [usealloc, definealloc]) and
+       not identical(bigtable[t].vartype, f) then warn(badmultidef);
 
-    p^.vartype := f;
+    bigtable[t].vartype := f;
 
-    if p^.varalloc = absolute then
+    if bigtable[t].varalloc = absolute then
       begin
-      if (targetmachine = pdp11) and (a <> 1) and (p^.offset <> - 1) and
-         (p^.offset mod a <> 0) then
+      if (targetmachine = pdp11) and (a <> 1) and (bigtable[t].offset <> - 1) and
+         (bigtable[t].offset mod a <> 0) then
         warnbefore(badorigin)
       end
-    else if p^.varalloc in [usealloc, definealloc, sharedalloc] then
+    else if bigtable[t].varalloc in [usealloc, definealloc, sharedalloc] then
       begin
-      with vartable[p^.sparelink div (maxvarentries + 1) + 1]^
-                   [p^.sparelink mod (maxvarentries + 1)] do
+      with vartable[bigtable[t].sparelink div (maxvarentries + 1) + 1]^
+                   [bigtable[t].sparelink mod (maxvarentries + 1)] do
         begin
-        if (p^.varalloc = definealloc) and (size = 0) then
+        if (bigtable[t].varalloc = definealloc) and (size = 0) then
           {we checked size to avoid multiple allocation with multidef}
           begin
           alloc(a, typelen, definesize, newoffset, overflowed);
@@ -940,28 +909,28 @@ procedure alloconevar(t: index; { name entry for variable }
           end;
         size := typelen;
         end;
-      p^.offset := 0;
+      bigtable[t].offset := 0;
       end
     else
       begin
-      if p^.varalloc = ownalloc then
+      if bigtable[t].varalloc = ownalloc then
         if packedresult then
           allocpacked(a, typelen, ownsize, newoffset, overflowed, unusedspace)
         else alloc(a, typelen, ownsize, newoffset, overflowed)
       else if packedresult then
         allocpacked(a, typelen, size, newoffset, overflowed, unusedspace)
-      else if p^.varalloc = noalloc then
+      else if bigtable[t].varalloc = noalloc then
         begin
-        p^.varalloc := normalalloc;
+        bigtable[t].varalloc := normalalloc;
         alloc(a, typelen, size, newoffset, overflowed);
         end
       else warnbefore(compilerwritererr);
-      p^.offset := newoffset;
+      bigtable[t].offset := newoffset;
       if overflowed then
         if varkind = fieldname then warnbefore(bigrecorderr)
         else warnbefore(bigblockerr);
       end;
-    p^.length := typelen;
+    bigtable[t].length := typelen;
   end {alloconevar} ;
 
 
@@ -1124,7 +1093,6 @@ procedure gettyp(follow: tokenset; {legal following symbols}
       lowervalue, uppervalue: operand; {ends of a subrange}
       extended: boolean; {range doesn't fit in host integer}
       t: index; {type identifier index}
-      p: entryptr; {used for name access}
       latestord: integer; {ord of last scalar parsed in enumerated type}
       subrange: boolean; {true if subrange being parsed}
 
@@ -1148,8 +1116,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
       begin {onescalar}
         enterlocalident(t, noname);
-        p := @(bigtable[t]);
-        with p^, constvalue do
+        with bigtable[t], constvalue do
           begin
           namekind := constname;
           consttype := resulttype;
@@ -1192,17 +1159,16 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         if token = ident then
           begin
           search(t);
-          p := @(bigtable[t]);
-          if (t = 0) or (p^.namekind = undeftypename) and
-             (p^.typeindex = noneindex) or (p^.namekind = noname) then
+          if (t = 0) or (bigtable[t].namekind = undeftypename) and
+             (bigtable[t].typeindex = noneindex) or (bigtable[t].namekind = noname) then
             begin {undefined, assume was meant to be type id.}
             warn(undefidenterr);
             subrange := false;
             gettoken;
             end
-          else if p^.namekind in [undeftypename, typename] then
+          else if bigtable[t].namekind in [undeftypename, typename] then
             begin
-            resulttype := p^.typeindex;
+            resulttype := bigtable[t].typeindex;
             subrange := false;
             gettoken
             end
@@ -1434,7 +1400,6 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
     var
       t: index; { index for type identifier }
-      p: entryptr; {used for name access to t}
       newtype: formptr; {points to type of type name if found}
 
 
@@ -1454,24 +1419,22 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           probing := true;
           search(t);
           probing := false;
-          p := @(bigtable[t]);
           if (t = 0) or
-             not (p^.namekind in [undeftypename, noname, typename]) then
+             not (bigtable[t].namekind in [undeftypename, noname, typename]) then
             begin
             newtype := noneindex;
             if t <> 0 then
-              if (p^.lastoccurrence = display[level].scopeid) then
+              if (bigtable[t].lastoccurrence = display[level].scopeid) then
                 warn(notypenameerr);
             end
-          else newtype := p^.typeindex;
+          else newtype := bigtable[t].typeindex;
           if (t = 0) or (lev < level) and
-             (p^.lastoccurrence < display[level].scopeid) then
+             (bigtable[t].lastoccurrence < display[level].scopeid) then
             begin
             enterlocalident(t, noname);
             enterundef(t);
-            p := @(bigtable[t]);
-            p^.namekind := undeftypename;
-            p^.typeindex := newtype;
+            bigtable[t].namekind := undeftypename;
+            bigtable[t].typeindex := newtype;
             end
           else gettoken;
           resulttype^.ptrtypename := t
@@ -1772,7 +1735,6 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         casetype: formptr; {type of tagfield}
         f1: formptr; {temp for fieldlist within variant}
         t: index; {tag field name entry (0 for undiscriminated)}
-        p: entryptr; {used for name access}
         oldany: boolean; {old value of anyfile}
         firstdbglabel: p_symbolindex; {index of first variant label for debug}
 
@@ -1872,8 +1834,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           lastfield := tabletop + 1;
           repeat
             lastfield := lastfield - 1;
-            p := @(bigtable[lastfield]);
-          until (p^.name = fieldid) or (lastfield < firstfield);
+          until (bigtable[lastfield].name = fieldid) or (lastfield < firstfield);
           containsfile := anyfile;
           anyfile := oldany;
 
@@ -1885,8 +1846,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
             if (token = ident) and (nexttoken.token = colon) then
               begin
               onevar(id, fieldname, t, false);
-              p := @(bigtable[t]);
-              p^.varianttag := true;
+              bigtable[t].varianttag := true;
               tagfield := t; { tagfield is in a packed record }
               gettoken;
               end;
@@ -2166,7 +2126,6 @@ procedure constantdefinition;
 
   var
     t: index; { constant identifier entry}
-    p, tp: entryptr; {used for nametable access}
     newvalue: operand; {value of the constant}
     startpos: integer; {position of first var in source file}
     startline: integer; {line number of first var}
@@ -2180,8 +2139,7 @@ procedure constantdefinition;
       enterlocalident(t, noname);
       verifytoken(eql, noeqlerr);
       constant(neverskipset, true, newvalue);
-      p := @(bigtable[t]);
-      with p^ do
+      with bigtable[t] do
         begin
         namekind := constname;
         consttype := newvalue.typeindex;
@@ -2211,7 +2169,6 @@ procedure typedefinition;
 
   var
     t: index; { name of type being defined }
-    p: entryptr; { used for name access }
     f: formptr; {form entry for type being defined}
     startpos: integer; {position of first var in source file}
     startline: integer; {line number of first var}
@@ -2226,8 +2183,7 @@ procedure typedefinition;
       verifytoken(eql, noeqlerr);
       gettyp([eql, ident, semicolon, uparrow..stringsym, nilsym,
              intconst..stringconst, plus, minus, lpar], f);
-      p := @(bigtable[t]);
-      with p^ do
+      with bigtable[t] do
         begin
         namekind := typename;
         typeindex := f;
@@ -2280,16 +2236,12 @@ procedure changeparamids(firstparam: index; {entry of first parameter}
 }
 
   var
-    p: entryptr; {provides nametable access for parameters}
     i: index; {for stepping through parameters}
 
 
   begin {changeparamids}
     for i := firstparam to lastparam do
-      begin
-      p := @(bigtable[i]);
-      if (p^.name <> deadscope) then p^.name := n;
-      end;
+      if (bigtable[i].name <> deadscope) then bigtable[i].name := n;
   end {changeparamids} ;
 
 
@@ -2313,7 +2265,6 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
   var
     t: index; {for finding type identifier}
     i: levelindex; {for stepping through levels looking for it}
-    f: entryptr; {for accessing type name}
 
   begin {getfunctiontype}
     returntype := noneindex;
@@ -2329,8 +2280,7 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
           i := i - 1;
           searchsection(display[i].blockid, t);
         until (i = 0) or (t <> 0);
-        f := @(bigtable[t]);
-        if f^.namekind = typename then returntype := f^.typeindex
+        if bigtable[t].namekind = typename then returntype := bigtable[t].typeindex
         else warn(notypenameerr);
         gettoken;
         end
@@ -2403,7 +2353,6 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
 
       var
         routineindex: index; {entry for the parameter routine}
-        p: entryptr; {used for name access}
         returntype: formptr; {type if function}
         intleveldummy: boolean; {actually has double use}
         paramsizedummy, blocksizedummy: addressrange; {dummy param to parameterdefinition}
@@ -2427,11 +2376,10 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
           parameterdefinition(paramsizedummy, blocksizedummy, regparamsdummy,
                               [colon, rpar, semicolon] + begparamhdr);
           end;
-        p := @(bigtable[routineindex]);
         {DRB need to sort this out in allocparam}
-        p^.lastinsection := true;
-        p^.length := procparamsize;
-        p^.nextparamlink := tabletop;
+        bigtable[routineindex].lastinsection := true;
+        bigtable[routineindex].length := procparamsize;
+        bigtable[routineindex].nextparamlink := tabletop;
         intleveldummy := routinekind = funcparam;
         getfunctiontype(intleveldummy, false, returntype);
         alloconeparam(routineindex, returntype, routinekind, paramsize, blocksize,
@@ -2457,7 +2405,6 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
         packflag: boolean; {true if packed conformant array}
         highid, lowid: index; {high and low bound id's}
         thisindextype: formptr; {index type for this array}
-        p: entryptr; {for access to names and forms}
         elttype: formptr; {element type}
         lasttabletop: index; {initial value of tabletop}
 
@@ -2547,11 +2494,9 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
           if packflag and (elementsize > bitsperunit * packingunit) then
             elementsize := arraysizeof(elttype, false) * bitsperunit;
           end;
-        p := @(bigtable[lowid]);
-        p^.boundarray := result;
-        p := @(bigtable[highid]);
-        p^.lastinsection := true;
-        p^.boundarray := nil; {used only by lowid}
+        bigtable[lowid].boundarray := result;
+        bigtable[highid].lastinsection := true;
+        bigtable[highid].boundarray := nil; {used only by lowid}
       end {conformantparam} ;
 
 
@@ -2604,7 +2549,6 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
         first, last: index; {limits of parameters}
         paramtype: formptr; {type of these paramters}
         paramname: index; {name of current parameter}
-        paramnameptr, p: entryptr; {used for access to table entries}
         t: index; {induction var}
         typelen: addressrange; {space allocated for the var}
         univflag: boolean; {true if universal parameter}
@@ -2644,8 +2588,7 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
             univflag := true;
             end;
           search(paramname);
-          paramnameptr := @(bigtable[paramname]);
-          if paramnameptr^.namekind <> typename then
+          if bigtable[paramname].namekind <> typename then
             begin
             warn(notypenameerr);
             gettoken;
@@ -2664,16 +2607,12 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
                        align);
           alloconeparam(t, paramtype, paramkind, paramsize, blocksize, regparams, a, typelen);
           if univflag then
-            begin
-            p := @(bigtable[t]);
-            p^.univparam := true;
-            end;
+            bigtable[t].univparam := true;
           end;
         if paramkind in [constconfparam, varconfparam, confparam] then
           allocboundids(paramtype);
-        paramnameptr := @(bigtable[last]);
-        paramnameptr^.lastinsection := true;
-        paramnameptr^.nextparamlink := tabletop;
+        bigtable[last].lastinsection := true;
+        bigtable[last].nextparamlink := tabletop;
         if token = semicolon then gettoken
         else
           verify(nextparamhdr, follow + begtypset + [comma, colon, semicolon],
@@ -2755,13 +2694,11 @@ procedure procdefinition;
   var
     functiondefinition: boolean; {parsing a function}
     forwardbody: boolean; {proc was forward defined}
-    procptr: entryptr; {provides access to procedure name entry}
     procindex: index; {procedure name entry}
     paramindex: index; {start of parameter entries}
     returntype: formptr; {function result type formentry}
     directive: standardids; {which directive, forward etc}
     directiveindex: index; {and symbol table index thereof}
-    directiveptr: entryptr; {and pointer to it}
     proctemp: proctableindex; {saves procref while block is compiled}
     funcline: integer; {line number where function defined}
     funccol: columnindex; {col where func defined (for not assigned msg)}
@@ -2780,8 +2717,7 @@ procedure procdefinition;
       searchlevel(procindex);
       if procindex <> 0 then
         begin
-        procptr := @(bigtable[procindex]);
-        with procptr^ do
+        with bigtable[procindex] do
           begin
           forwardbody := namekind in [externalproc, externalfunc, forwardproc,
                          forwardfunc];
@@ -2797,14 +2733,12 @@ procedure procdefinition;
     if not forwardbody then
       begin
       enterlocalident(procindex, noname);
-      procptr := @(bigtable[procindex]);
-      procptr^.procref := newproc;
-      proctable[procptr^.procref].backlink := display[level].blockref;
+      bigtable[procindex].procref := newproc;
+      proctable[bigtable[procindex].procref].backlink := display[level].blockref;
       end
     else gettoken;
     if level = maxlevel then fatal(levelerr);
-    procptr := @(bigtable[procindex]);
-    enterblock(level + 1, procindex, procptr^.procref);
+    enterblock(level + 1, procindex, bigtable[procindex].procref);
     if token = lpar then
       begin
       hasparameters := true;
@@ -2816,8 +2750,7 @@ procedure procdefinition;
     paramindex := tabletop;
     getfunctiontype(functiondefinition, forwardbody, returntype);
     verifytoken(semicolon, nosemierr);
-    procptr := @(bigtable[procindex]);
-    with procptr^ do
+    with bigtable[procindex] do
       begin
       proctable[procref].globaldeath := false;
       proctable[procref].invalidateptrchks := false;
@@ -2861,10 +2794,9 @@ procedure procdefinition;
       if token = ident then
         begin
         search(directiveindex);
-        directiveptr := @(bigtable[directiveindex]);
-        if directiveptr^.namekind = directivename then
+        if bigtable[directiveindex].namekind = directivename then
           begin
-          directive := directiveptr^.procid;
+          directive := bigtable[directiveindex].procid;
           if directive = forwardid then
             begin
             if forwardbody then warn(dupforward)
@@ -2961,20 +2893,17 @@ procedure procdefinition;
           end;
         level := level + 1;
         if functiondefinition then
-          allocfunction(procptr, display[level].blocksize);
+          allocfunction(@(bigtable[procindex]), display[level].blocksize);
         block;
         level := level - 1;
-        if not procptr^.modified then
+        if not bigtable[procindex].modified then
           warnat(nofuncass, funcline, funccol);
-        proctable[procptr^.procref].bodydefined := true;
-        directiveindex := procptr^.paramlist; {cache buffer...}
+        proctable[bigtable[procindex].procref].bodydefined := true;
+        directiveindex := bigtable[procindex].paramlist; {cache buffer...}
         if forwardbody then
           changeparamids(procindex + 1, directiveindex, deadscope);
         for directiveindex := procindex + 1 to directiveindex do
-          begin
-          directiveptr := @(bigtable[directiveindex]);
-          directiveptr^.modified := directiveptr^.parammodified;
-          end;
+          bigtable[directiveindex].modified := bigtable[directiveindex].parammodified;
         end;
       end;
     displaytop := level;
@@ -3104,7 +3033,6 @@ procedure initanalys;
 
   var
     f: formptr; {used in creating forms}
-    p: entryptr; {used to access name entries}
     i: integer; {Misc induction vars}
     kludge: kludgerecord; {for reversing bytes of NIL constant}
     b: hostfilebyte; {temp for reversing bytes}
@@ -3123,9 +3051,9 @@ procedure initanalys;
     begin {enterdebuggerid}
       if switcheverplus[symboltable] then
         begin
-        if scanalys then p^.charindex := stringtabletop + 1
-        else p^.charindex := stringtablelimit - stringfilecount + 1;
-        p^.charlen := length;
+        if scanalys then bigtable[tabletop].charindex := stringtabletop + 1
+        else bigtable[tabletop].charindex := stringtablelimit - stringfilecount + 1;
+        bigtable[tabletop].charlen := length;
         for i := 1 to length do
           begin
           if scanalys then
@@ -3176,8 +3104,7 @@ procedure initanalys;
                                          (today <= uslate));
         end;
       keymap[i] := tabletop;
-      p := @(bigtable[tabletop]);
-      with p^ do
+      with bigtable[tabletop] do
         begin
         name := lastid;
         lastoccurrence := lastscope;
@@ -3580,30 +3507,30 @@ procedure initanalys;
       {define 'maxint'}
       enterstandardid(maxintid, constname, 0, intindex);
       enterdebuggerid('maxint   ', 6);
-      p^.constvalue.representation := ints;
-      p^.constvalue.intvalue := targetmaxint;
-      p^.constvalue.negated := false;
+      bigtable[tabletop].constvalue.representation := ints;
+      bigtable[tabletop].constvalue.intvalue := targetmaxint;
+      bigtable[tabletop].constvalue.negated := false;
 
       {define 'minint'}
       enterstandardid(minintid, constname, 0, intindex);
       enterdebuggerid('minint   ', 6);
-      p^.constvalue.representation := ints;
-      p^.constvalue.intvalue := targetminint;
-      p^.constvalue.negated := true;
+      bigtable[tabletop].constvalue.representation := ints;
+      bigtable[tabletop].constvalue.intvalue := targetminint;
+      bigtable[tabletop].constvalue.negated := true;
 
       {define 'true'}
       enterstandardid(trueid, constname, 0, boolindex);
       enterdebuggerid('true     ', 4);
-      p^.constvalue.representation := ints;
-      p^.constvalue.intvalue := ord(true);
-      p^.constvalue.negated := false;
+      bigtable[tabletop].constvalue.representation := ints;
+      bigtable[tabletop].constvalue.intvalue := ord(true);
+      bigtable[tabletop].constvalue.negated := false;
 
       {define 'false'}
       enterstandardid(falseid, constname, 0, boolindex);
       enterdebuggerid('false    ', 5);
-      p^.constvalue.representation := ints;
-      p^.constvalue.intvalue := ord(false);
-      p^.constvalue.negated := false;
+      bigtable[tabletop].constvalue.representation := ints;
+      bigtable[tabletop].constvalue.intvalue := ord(false);
+      bigtable[tabletop].constvalue.negated := false;
 
       {define 'write'}
       enterstandardid(writeid, standardproc, 0, nil);
@@ -3876,8 +3803,7 @@ procedure initanalys;
 
       {define 'nil' for debugger}
       tabletop := tabletop + 1;
-      p := @(bigtable[tabletop]);
-      with p^ do
+      with bigtable[tabletop] do
         begin
         name := 0;
         nextname := 0;
@@ -3888,8 +3814,7 @@ procedure initanalys;
       enterdebuggerid('nil      ', 3);
 
       {define 'main' program}
-      p := @(bigtable[0]);
-      with p^ do
+      with bigtable[0]  do
         begin
         name := 0;
         nextname := 0;
