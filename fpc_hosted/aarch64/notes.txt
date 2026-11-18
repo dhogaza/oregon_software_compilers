@@ -1,3 +1,8 @@
+-- ENTRIES TO HEAP
+
+1, nextparamlink needs to be unkludged with this "nextparamlink + 1" nonsense removed,
+   Replace with true links.
+ 
 -- PLAN
 
    1. add file and line no information for gcc so breakpoints can be set and

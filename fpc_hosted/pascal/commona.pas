@@ -691,7 +691,7 @@ procedure search(var wherefound: index {result of search} );
   end {search} ;
 
 procedure searchvariants(var currentrecord: formptr; {record to search}
-                         labvalue: operand {varnt label value} );
+                         labvalue: operand {variant label value} );
 
 { Search a record variant part starting at "currentrecord" for a
   variant with a label of "labvalue" and set "currentrecord" to that
