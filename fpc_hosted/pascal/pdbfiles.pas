@@ -61,7 +61,7 @@ procedure dumpform(f: entryptr;
             end;
           fields:
             begin
-            debugfile^.fieldid := fieldid;
+            debugfile^.fieldscope := fieldscope;
             debugfile^.fieldlevel := level;
             { new....... speed up pdb }
             debugfile^.firstfield := 0;

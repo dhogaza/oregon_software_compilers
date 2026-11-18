@@ -65,12 +65,12 @@ procedure enterblock(level: levelindex; {lex level of block}
     blockref := ref; {global for 'panic' routine}
     with display[level] do
       begin
-      if (lastid >= totalscopes) or (lastscope >= totalscopes) then
+      if (lastid >= totalscopes) or (lastscopemark >= totalscopes) then
         fatal(manyscopes); {the last value of totalscopes is not used.}
       lastid := lastid + 1;
-      blockid := lastid;
-      lastscope := lastscope + 1;
-      scopeid := lastscope;
+      blockscope := lastid;
+      lastscopemark := lastscopemark + 1;
+      scope:= lastscopemark;
       dbgscope := 0;
       firststmt := 0;
       laststmt  := 0;
@@ -152,7 +152,7 @@ procedure exitblock(level: levelindex {level of block being exited} );
       localvar.typ := none;
       write(locals, localvar);
 
-      lastid := blockid - 1;
+      lastid := blockscope - 1;
 
       { Now remove entries from the keymap,  all entries with
         name greater than the name at start of block are new.
@@ -403,7 +403,7 @@ procedure searchlevel(var wherefound: index {result of search} );
 
 
   begin {searchlevel}
-    searchsection(display[level].blockid, wherefound);
+    searchsection(display[level].blockscope, wherefound);
   end {searchlevel} ;
 
 
@@ -414,7 +414,7 @@ procedure searchlevel(var wherefound: index {result of search} );
 }
 
 
-procedure enterident(id: integer; {scope id for entry}
+procedure enterident(scope: integer; {scope id for entry}
                      var newindex: index; {resulting name entry}
                      undefok: nametype {undefname, undeftypename, or noname to
                                         control redefs} );
@@ -441,12 +441,12 @@ procedure enterident(id: integer; {scope id for entry}
       begin
       key := thistoken.key;
       search(t);
-      if id <> display[displaytop].blockid then
+      if scope <> display[displaytop].blockscope then
         begin
         if (t <> 0) and (bigtable[t].namekind in [undefname, undeftypename]) and
-           (bigtable[t].lastoccurrence >= lastscope) then
+           (bigtable[t].lastoccurrence >= lastscopemark) then
           warn(duplicateident);
-        searchsection(id, t);
+        searchsection(scope, t);
         end;
       if t <> 0 then
         begin
@@ -455,10 +455,10 @@ procedure enterident(id: integer; {scope id for entry}
            (bigtable[t].varalloc in [usealloc, definealloc]) then newindex := t
         else
           begin
-          if (bigtable[t].lastoccurrence >= display[displaytop].scopeid) and
-             (bigtable[t].name <> id) or (bigtable[t].name = id) and
+          if (bigtable[t].lastoccurrence >= display[displaytop].scope) and
+             (bigtable[t].namescope <> scope) or (bigtable[t].namescope = scope) and
              (undefok <> bigtable[t].namekind) then warn(duplicateident);
-          if (bigtable[t].name = id) and (bigtable[t].namekind = undefok) then newindex := t;
+          if (bigtable[t].namescope = scope) and (bigtable[t].namekind = undefok) then newindex := t;
           end;
         end;
       end
@@ -475,11 +475,11 @@ procedure enterident(id: integer; {scope id for entry}
         display[displaytop].highestkey := key;
       bigtable[tabletop].dbgsymbol := 0;
       bigtable[tabletop].nextname := keymap[key];
-      bigtable[tabletop].name := id;
+      bigtable[tabletop].namescope := scope;
       bigtable[tabletop].namekind := noname;
       bigtable[tabletop].typeindex := noneindex;
       bigtable[tabletop].refdefined := false; {!!!}
-      bigtable[tabletop].lastoccurrence := lastscope;
+      bigtable[tabletop].lastoccurrence := lastscopemark;
       bigtable[tabletop].vartype := noneindex;
       bigtable[tabletop].sparelink := 0; { pdb kludge, see dumpname }
       bigtable[tabletop].varalloc := normalalloc; { initialization needed for $multidef }
@@ -511,7 +511,7 @@ procedure enterlocalident(var newindex: index; {resulting name entry}
 
 
   begin {enterlocalident}
-    enterident(display[level].blockid, newindex, undefok);
+    enterident(display[level].blockscope, newindex, undefok);
   end {enterlocalident} ;
 
 
@@ -1424,12 +1424,12 @@ procedure gettyp(follow: tokenset; {legal following symbols}
             begin
             newtype := noneindex;
             if t <> 0 then
-              if (bigtable[t].lastoccurrence = display[level].scopeid) then
+              if (bigtable[t].lastoccurrence = display[level].scope) then
                 warn(notypenameerr);
             end
           else newtype := bigtable[t].typeindex;
           if (t = 0) or (lev < level) and
-             (bigtable[t].lastoccurrence < display[level].scopeid) then
+             (bigtable[t].lastoccurrence < display[level].scope) then
             begin
             enterlocalident(t, noname);
             enterundef(t);
@@ -1713,7 +1713,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
   a particular variant are kept on a list rooted in "firstlabel", and
   a pointer to the tagfield is kept in "tagfield".
 
-  Access to the fields is through the normal lookup using the "fieldid"
+  Access to the fields is through the normal lookup using the "fieldscope"
   as a scope id, or by sequential scan of the name entries when necessary,
   as for structured constants or writing debugger tables.  Note that
   not all name entries between "firstfield" and "lastfield" are field
@@ -1821,7 +1821,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           begin
           packedflag := packflag;
           bitaddress := packflag;
-          fieldid := id;
+          fieldscope := id;
           {link onto variant list}
           nextvariant := lastv;
           firstlabel := tagl;
@@ -1834,7 +1834,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           lastfield := tabletop + 1;
           repeat
             lastfield := lastfield - 1;
-          until (bigtable[lastfield].name = fieldid) or (lastfield < firstfield);
+          until (bigtable[lastfield].namescope = fieldscope) or (lastfield < firstfield);
           containsfile := anyfile;
           anyfile := oldany;
 
@@ -1922,10 +1922,10 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
     begin {recordtyp}
       gettoken;
-      if (lastid >= totalscopes) or (lastscope >= totalscopes) then
+      if (lastid >= totalscopes) or (lastscopemark >= totalscopes) then
         fatal(manyscopes); {the last value of totalscopes is not used.}
       lastid := lastid + 1;
-      lastscope := lastscope + 1;
+      lastscopemark := lastscopemark + 1;
       id := lastid;
       fieldlist(follow + [endsym], 0, nil, nil, 0, resulttype);
       verifytoken(endsym, noenderr);
@@ -2217,7 +2217,7 @@ procedure vardefinition(sharedvar: boolean {if 'shared' section});
   begin {vardefinition}
     gettoken;
     with display[level] do
-      variablelist(neverskipset, [], blockid, dbgscope, blocksize, a,
+      variablelist(neverskipset, [], blockscope, dbgscope, blocksize, a,
                    varname, true, false, sharedvar);
   end {vardefinition} ;
 
@@ -2241,7 +2241,7 @@ procedure changeparamids(firstparam: index; {entry of first parameter}
 
   begin {changeparamids}
     for i := firstparam to lastparam do
-      if (bigtable[i].name <> deadscope) then bigtable[i].name := n;
+      if (bigtable[i].namescope <> deadscope) then bigtable[i].namescope := n;
   end {changeparamids} ;
 
 
@@ -2278,7 +2278,7 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
         i := displaytop; {Name must be found in enclosing scopes, not current}
         repeat
           i := i - 1;
-          searchsection(display[i].blockid, t);
+          searchsection(display[i].blockscope, t);
         until (i = 0) or (t <> 0);
         if bigtable[t].namekind = typename then returntype := bigtable[t].typeindex
         else warn(notypenameerr);
@@ -2875,12 +2875,12 @@ procedure procdefinition;
         if forwardbody then changeparamids(procindex + 1, paramlist, lastid)
         else
           begin
-          { bump lastscope as parameter list lives a reality separate than
+          { bump lastscopemark as parameter list lives a reality separate than
             the procedure's block!
           }
-          if lastscope >= totalscopes then fatal(manyscopes);
-          lastscope := lastscope + 1;
-          display[level + 1].scopeid := lastscope;
+          if lastscopemark >= totalscopes then fatal(manyscopes);
+          lastscopemark := lastscopemark + 1;
+          display[level + 1].scope:= lastscopemark;
           end;
         display[level + 1].oldtabletop := tabletop;
         display[level + 1].oldformlist := formlist;
@@ -3106,8 +3106,8 @@ procedure initanalys;
       keymap[i] := tabletop;
       with bigtable[tabletop] do
         begin
-        name := lastid;
-        lastoccurrence := lastscope;
+        namescope := lastid;
+        lastoccurrence := lastscopemark;
         nextname := 0;
         namekind := n;
         charindex := 1;
@@ -3358,7 +3358,7 @@ procedure initanalys;
       proctable[0].level := 1;
 
       lastid := 0;
-      lastscope := 0;
+      lastscopemark := 0;
 
       tabletop := 0;
       enterblock(0, 0, 0);
@@ -3805,7 +3805,7 @@ procedure initanalys;
       tabletop := tabletop + 1;
       with bigtable[tabletop] do
         begin
-        name := 0;
+        namescope:= 0;
         nextname := 0;
         namekind := constname;
         consttype := nilindex;
@@ -3816,7 +3816,7 @@ procedure initanalys;
       {define 'main' program}
       with bigtable[0]  do
         begin
-        name := 0;
+        namescope := 0;
         nextname := 0;
         namekind := procname;
         charindex := 1;

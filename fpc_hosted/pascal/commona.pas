@@ -125,7 +125,7 @@ procedure enterform(newtyp: types; {type for this form}
   to be newtyp.
 }
 
-procedure searchsection(id: scoperange; {scope id for search}
+procedure searchsection(scope: scoperange; {scope id for search}
                         var wherefound: index {resulting name index} );
 
 { Search the symbol table for the current token identifier in scope
@@ -600,7 +600,7 @@ procedure enterform(newtyp: types; {type for this form}
 
 
 
-procedure searchsection(id: scoperange; {scope id for search}
+procedure searchsection(scope: scoperange; {scope id for search}
                         var wherefound: index {resulting name index} );
 
 { Search the symbol table for the current token identifier in scope
@@ -616,13 +616,13 @@ procedure searchsection(id: scoperange; {scope id for search}
 
   begin {searchsection}
     twherefound := keymap[thistoken.key];
-    while (twherefound <> 0) and (bigtable[twherefound].name <> id) do
+    while (twherefound <> 0) and (bigtable[twherefound].namescope <> scope) do
       twherefound := bigtable[twherefound].nextname;
     if not probing and (twherefound <> 0) and
-       (bigtable[twherefound].lastoccurrence < display[displaytop].scopeid) and
+       (bigtable[twherefound].lastoccurrence < display[displaytop].scope) and
        (bigtable[twherefound].namekind in
        [procname, funcname, constname, typename, standardproc, standardfunc, undeftypename, fieldname, undefname]) then
-      bigtable[twherefound].lastoccurrence := display[displaytop].scopeid;
+      bigtable[twherefound].lastoccurrence := display[displaytop].scope;
     wherefound := twherefound;
   end {searchsection} ;
 
@@ -684,7 +684,7 @@ procedure search(var wherefound: index {result of search} );
     i := displaytop + 1;
     repeat
       i := i - 1;
-      searchsection(display[i].blockid, t);
+      searchsection(display[i].blockscope, t);
     until (i = 0) or (t <> 0);
     lev := i;
     wherefound := t;
@@ -1639,7 +1639,7 @@ procedure conststructure(form: formptr; {form found for this constant}
             while (currentfield < form^.lastfield) and not found do
               begin
               currentfield := currentfield + 1;
-              found := bigtable[currentfield].name = form^.fieldid;
+              found := bigtable[currentfield].namescope = form^.fieldscope;
               end;
             if found then
               constelement(bigtable[currentfield].offset + eltloc, bigtable[currentfield].vartype, sizeof(bigtable[currentfield].vartype,

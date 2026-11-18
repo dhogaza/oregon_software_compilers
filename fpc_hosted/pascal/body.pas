@@ -3506,7 +3506,7 @@ procedure statement(follow: tokenset {legal following symbols} );
               begin
               if typ = fields then
                 begin
-                searchsection(fieldid, fieldindex);
+                searchsection(fieldscope, fieldindex);
                 if fieldindex <> 0 then
                   begin
                   newresulttype(bigtable[fieldindex].vartype);
@@ -6600,7 +6600,7 @@ varkey := regparamkey;
             begin
             currentrecord := bigtable[ptrtypename].typeindex;
             if bigtable[ptrtypename].namekind = undeftypename then
-              bigtable[ptrtypename].lastoccurrence := display[level].scopeid;
+              bigtable[ptrtypename].lastoccurrence := display[level].scope;
             containedfile := currentrecord^.containsfile;
             end;
         parsetagparams(currentrecord);
@@ -7953,8 +7953,8 @@ varkey := regparamkey;
               displaytop := displaytop + 1;
               with display[displaytop] do
                 begin
-                scopeid := display[displaytop - 1].scopeid;
-                blockid := resulttype^.fieldid;
+                scope := display[displaytop - 1].scope;
+                blockscope := resulttype^.fieldscope;
                 blockkind := withblock;
                 withpacking := resulttype^.packedflag;
                 withoffset := off;

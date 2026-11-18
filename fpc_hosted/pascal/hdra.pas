@@ -128,7 +128,7 @@ type
            parentform: types; {"typ" value of the parent}
            parenttype: formptr {type of lowerord, upperord} );
         fields:
-          (fieldid: integer; {scope id for symbol table search}
+          (fieldscope: integer; {scope id for symbol table search}
            nextvariant: formptr; {next variant record at this level}
            firstlabel: formptr; {head of label chain describing this
                                variant}
@@ -179,7 +179,7 @@ type
     packed record {symbol table entry}
       dbgsymbol: p_symbolindex; {debugger form (PDB) or table (ODB) index}
       nextname: index; {pointer to previous incarnation of same name}
-      name: scoperange; {id of block in which declared}
+      namescope: scoperange; {id of block in which declared}
       charlen: 0..linelen; {length of character string defining name}
       charindex: integer; {start of name in string file}
       lastoccurrence: totalscoperange; {last scope which accessed this
@@ -244,8 +244,8 @@ type
   displayentry =
     record {used to describe a scope level}
       dbgscope: p_symbolindex; {ODB sym file entry for this scope}
-      blockid: scoperange; {unique id for name searching}
-      scopeid: totalscoperange; {monotonic increasing block count for scope
+      blockscope: scoperange; {unique id for name searching}
+      scope: totalscoperange; {monotonic increasing block count for scope
                                  checking}
       case blockkind: blocktype of
         withblock:
@@ -291,7 +291,7 @@ type
 	  elastfilekey: integer;
 	  eanyexternals: boolean;
 	  elastid: 0..deadscope;
-	  elastscope: 0..totalscopes;
+	  elastscopemark: 0..totalscopes;
 	  etabletop: index;
 	  edisplay0, edisplay1: displayentry;
 	  eblockref: proctableindex;
@@ -398,7 +398,7 @@ var
   labelflag: labelptr; {used to mark end of form and label lists}
 
   lastid: scoperange; {last named scope created}
-  lastscope: totalscoperange; {last marker for scope checking}
+  lastscopemark: totalscoperange; {last marker for scope checking}
   level: levelindex; { current block level }
   lev: levelindex; { Returned by search -- level of item found }
 
