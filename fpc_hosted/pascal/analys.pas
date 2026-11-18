@@ -65,10 +65,10 @@ procedure enterblock(level: levelindex; {lex level of block}
     blockref := ref; {global for 'panic' routine}
     with display[level] do
       begin
-      if (lastid >= totalscopes) or (lastscopemark >= totalscopes) then
+      if (lastscope >= totalscopes) or (lastscopemark >= totalscopes) then
         fatal(manyscopes); {the last value of totalscopes is not used.}
-      lastid := lastid + 1;
-      blockscope := lastid;
+      lastscope := lastscope + 1;
+      blockscope := lastscope;
       lastscopemark := lastscopemark + 1;
       scope:= lastscopemark;
       dbgscope := 0;
@@ -152,7 +152,7 @@ procedure exitblock(level: levelindex {level of block being exited} );
       localvar.typ := none;
       write(locals, localvar);
 
-      lastid := blockscope - 1;
+      lastscope := blockscope - 1;
 
       { Now remove entries from the keymap,  all entries with
         name greater than the name at start of block are new.
@@ -1922,11 +1922,11 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
     begin {recordtyp}
       gettoken;
-      if (lastid >= totalscopes) or (lastscopemark >= totalscopes) then
+      if (lastscope >= totalscopes) or (lastscopemark >= totalscopes) then
         fatal(manyscopes); {the last value of totalscopes is not used.}
-      lastid := lastid + 1;
+      lastscope := lastscope + 1;
       lastscopemark := lastscopemark + 1;
-      id := lastid;
+      id := lastscope;
       fieldlist(follow + [endsym], 0, nil, nil, 0, resulttype);
       verifytoken(endsym, noenderr);
     end {recordtyp} ;
@@ -2364,12 +2364,12 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
         gettoken;
         paramsizedummy := 0;
         blocksizedummy := 0;
-        onevar(lastid, routinekind, routineindex, false);
-        t := lastid;
+        onevar(lastscope, routinekind, routineindex, false);
+        t := lastscope;
         if (paramlistid + 1) >= totalscopes then fatal(manyscopes); {the last
           value of totalscopes is not used.}
-        lastid := paramlistid + 1;
-        paramlistid := lastid;
+        lastscope := paramlistid + 1;
+        paramlistid := lastscope;
         if token = lpar then
           begin
           initregparams(regparamsdummy);
@@ -2384,7 +2384,7 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
         getfunctiontype(intleveldummy, false, returntype);
         alloconeparam(routineindex, returntype, routinekind, paramsize, blocksize,
                       regparams, stackalign, procparamsize);
-        lastid := t;
+        lastscope := t;
         changeparamids(routineindex + 1, tabletop, deadscope);
         verify([rpar, semicolon], begparamhdr + neverskipset, badparamerr);
         if token = semicolon then gettoken;
@@ -2439,7 +2439,7 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
           warn(novarerr);
           gettoken;
           end
-        else onevar(lastid, boundid, lowid, false);
+        else onevar(lastscope, boundid, lowid, false);
         if lowid = 0 then lowid := nullboundindex;
         verifytoken(dotdot, nodotdoterr);
         highid := 0;
@@ -2449,7 +2449,7 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
           warn(novarerr);
           gettoken;
           end
-        else onevar(lastid, boundid, highid, false);
+        else onevar(lastscope, boundid, highid, false);
         if highid = 0 then highid := nullboundindex;
         verifytoken(colon, nocolonerr);
         if token <> ident then warn(notypenameerr);
@@ -2558,12 +2558,12 @@ procedure parameterdefinition(var paramsize: addressrange; {size of parms}
         align := unitsize;
         verify([ident], nextparamhdr, novarerr);
 
-        onevar(lastid, paramkind, first, false);
+        onevar(lastscope, paramkind, first, false);
         last := first;
         while token in [ident, comma] do
           begin
           verifytoken(comma, nocommaerr);
-          onevar(lastid, paramkind, last, false);
+          onevar(lastscope, paramkind, last, false);
           end;
 
         paramtype := noneindex;
@@ -2743,7 +2743,7 @@ procedure procdefinition;
       begin
       hasparameters := true;
       if forwardbody then warn(dupfwdparam);
-      paramlistid := lastid;
+      paramlistid := lastscope;
       with display[level + 1] do
         parameterdefinition(paramsize, blocksize, regparams, [colon]);
       end;
@@ -2872,7 +2872,7 @@ procedure procdefinition;
         else namekind := procname;
 
         modified := not functiondefinition;
-        if forwardbody then changeparamids(procindex + 1, paramlist, lastid)
+        if forwardbody then changeparamids(procindex + 1, paramlist, lastscope)
         else
           begin
           { bump lastscopemark as parameter list lives a reality separate than
@@ -3106,7 +3106,7 @@ procedure initanalys;
       keymap[i] := tabletop;
       with bigtable[tabletop] do
         begin
-        namescope := lastid;
+        namescope := lastscope;
         lastoccurrence := lastscopemark;
         nextname := 0;
         namekind := n;
@@ -3357,7 +3357,7 @@ procedure initanalys;
       proctable[0].levelspread := 0;
       proctable[0].level := 1;
 
-      lastid := 0;
+      lastscope := 0;
       lastscopemark := 0;
 
       tabletop := 0;

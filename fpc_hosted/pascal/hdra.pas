@@ -290,7 +290,7 @@ type
           eundeftabletop: undefindex;
 	  elastfilekey: integer;
 	  eanyexternals: boolean;
-	  elastid: 0..deadscope;
+	  elastscope: 0..deadscope;
 	  elastscopemark: 0..totalscopes;
 	  etabletop: index;
 	  edisplay0, edisplay1: displayentry;
@@ -397,7 +397,7 @@ var
   displaytop: levelindex; {top of display stack}
   labelflag: labelptr; {used to mark end of form and label lists}
 
-  lastid: scoperange; {last named scope created}
+  lastscope: scoperange; {last named scope created}
   lastscopemark: totalscoperange; {last marker for scope checking}
   level: levelindex; { current block level }
   lev: levelindex; { Returned by search -- level of item found }
