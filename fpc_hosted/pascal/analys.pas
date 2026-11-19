@@ -991,7 +991,6 @@ procedure variablelist(follow: tokenset; { legal following symbols }
     first: index; {first ident in a list}
     last: index; {last ident in a list}
     t: index; {induction var for allocation}
-    p: entryptr; {used in name access}
     f: formptr; {type of a variable list}
     a: alignmentrange; {alignment for one varlist}
     typelen: addressrange; {length of one varlist element}
@@ -1677,7 +1676,6 @@ procedure gettyp(follow: tokenset; {legal following symbols}
     var
       id: integer; {scope id for this record}
       dbgscope: p_symbolindex; {index of record's debug entry}
-      p: entryptr;
 
     procedure fieldlist(follow: tokenset; {legal following symbols}
                         tag: index; {tag field for this field, if any}
@@ -1762,9 +1760,6 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 { Check all of the labels on a particular label list to see if there are any
   with the same value as the current label.
 }
-
-          var
-            f: entryptr; {used to access labels}
 
 
           begin {checklabs}

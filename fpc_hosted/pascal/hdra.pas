@@ -55,8 +55,7 @@ type
 
   { Structures to describe types and labels}
 
-  entryptr = ^tableentry;
-  index = 0..tablesize;
+  symbolptr = ^symbolentry;
   scoperange = 0..deadscope;
   totalscoperange = 0..totalscopes;
 
@@ -134,9 +133,9 @@ type
                                variant}
            firstvariant: formptr; {first subvariant defined by case at
                                  level}
-           tagfield: index; {name entry of tagfield, 0 if none}
-           firstfield: index; {index of first field in symbol table}
-           lastfield: index {index of last field in record} );
+           tagfield: symbolptr; {name entry of tagfield, 0 if none}
+           firstfield: symbolptr; {index of first field in symbol table}
+           lastfield: symbolptr {index of last field in record} );
         variantlabs:
           (nextvarlab: formptr; {points to next label for this variant}
            varlabtype: formptr; {type of variant label}
@@ -144,7 +143,7 @@ type
         arrays, conformantarrays, strings:
           (indextype: formptr; { user said array [indextype] }
            elementtype: formptr; { of elementtype }
-           highbound, lowbound: index; {bound id's if conformant}
+           highbound, lowbound: symbolptr; {bound id's if conformant}
            stringtype: boolean; { set if a string type }
            arraymembers: addressrange; {members in the indextype}
            elementsize: addressrange {effective size of element} );
@@ -156,7 +155,7 @@ type
            filekey: integer {used to identify file componants to travrs}
           );
         ptrs:
-          (ptrtypename: index; {user defined ^ptrtypename}
+          (ptrtypename: symbolptr; {user defined ^ptrtypename}
            ptrkey: integer {used to identify ptr components to travrs} );
         scalars: (lastord: integer {highest value of scalar} );
     end;
@@ -175,10 +174,10 @@ type
           (cost: integer {estimated registers to compute operand value} )
     end;
 
-  tableentry =
+  symbolentry =
     packed record {symbol table entry}
       dbgsymbol: p_symbolindex; {debugger form (PDB) or table (ODB) index}
-      nextname: index; {pointer to previous incarnation of same name}
+      nextname: symbolptr; {pointer to previous incarnation of same name}
       namescope: scoperange; {id of block in which declared}
       charlen: 0..linelen; {length of character string defining name}
       charindex: integer; {start of name in string file}
@@ -208,7 +207,7 @@ type
            allocated: boolean; {set true when memory allocated}
            varalloc: allockind; {kind of allocation made}
            refparam: boolean; {if pass by reference}
-           nextparamlink: index; {if parameter, points to next param in
+           nextparamlink: symbolptr; {if parameter, points to next param in
                                   list}
            offset: unsignedint; {address of item within block}
            regparamkey: unsignedint; {used to identify register params for CSEs etc}
@@ -216,12 +215,12 @@ type
            regcount: regrange; {register params can occupy more than one register}
            length: addressrange; {length of item}
            vartype: formptr; {name's type}
-           paramlist: index; {Index of last parameter}
+           paramlist: symbolptr; {Index of last parameter}
            savedparamsize: addressrange; {size of parameters} 
            procref: proctableindex; {index into global proc data for
                                      routine}
            boundarray: formptr; {array which is bound to a boundid}
-           sparelink: index; {for use/shared vars index into vartable;
+           sparelink: symbolptr; {for use/shared vars index into vartable;
                               for fields used to pass info to debugger} );
         standardproc, standardfunc, directivename:
           (procid: standardids {which standard procedure} );
@@ -234,7 +233,7 @@ type
 
   undefentry =
     record {used to record forward routines and type definitions}
-      tableref: index; {symbol table entry for name}
+      tableref: symbolptr; {symbol table entry for name}
       line: integer; {Source line on which occurs}
       column: columnindex {source column at which it occurs}
     end;
@@ -261,9 +260,9 @@ type
            laststmt : integer; {values returned by stf_stmt}
            blockref: proctableindex; {global procedure table index}
            labellist: labelptr; {all labels defined at this level}
-           oldtabletop: index; {top of table at entry, for restore at end}
-           threshold: index; {last name on entry, for restore at end}
-           blockname: index; {name entry for the block}
+           oldtabletop: symbolptr; {top of table at entry, for restore at end}
+           threshold: symbolptr; {last name on entry, for restore at end}
+           blockname: symbolptr; {name entry for the block}
            oldundeftabletop: undefindex; {to restore undef table at end}
            namesdeclared: hashindex; {number of names defined in this block}
            highestkey: hashindex; {key of highest name declared}
@@ -278,7 +277,7 @@ type
 
  { declarations for kludged type to allow writing to environment file }
   proctableblock = array [0..proctableentriesperblock] of proctableentry;
-  tableblock = array [0..tableentriesperblock] of tableentry;
+  tableblock = array [0..tableentriesperblock] of symbolentry;
 
   envirtype = (en_analys_var_block, en_keytable_block, en_proctable_block,
 	       en_symboltable_block, en_disk_block);
@@ -292,7 +291,7 @@ type
 	  eanyexternals: boolean;
 	  elastscope: 0..deadscope;
 	  elastscopemark: 0..totalscopes;
-	  etabletop: index;
+	  etabletop: symbolptr;
 	  edisplay0, edisplay1: displayentry;
 	  eblockref: proctableindex;
 	  elevel: levelindex;
@@ -301,7 +300,7 @@ type
           elastprocrecord: integer;
 	  enullboundindex, eintindex, esubrangeindex, erealindex, edoubleindex,
 	   echartypeindex, eboolindex, etextindex, enoneindex,
-	   enilindex, eshortintindex, elongintindex: index;
+	   enilindex, eshortintindex, elongintindex: symbolptr;
 	  econsttablelimit: integer;
           estringfilebase: integer;
           etargetrealsize: integer;
@@ -313,11 +312,11 @@ type
           eownsize: addressrange;
           edefinesize: addressrange;
           eanyfile: boolean;
-          einputoffset: index;
+          einputoffset: symbolptr;
           edebughashtable: debughashtabletype;
           enilvalue: operand;
-          einputindex: index;
-          eoutputindex: index );
+          einputindex: symbolptr;
+          eoutputindex: symbolptr );
 	en_keytable_block:
           (ekeyblock: packed array [0..worddiskbufsize] of shortint);
 	en_proctable_block: (eproctable: proctableblock);
@@ -368,9 +367,9 @@ var
   intindex, shortintindex, longintindex, realindex, doubleindex, chartypeindex,
   boolindex, noneindex, nilindex, textindex, subrangeindex, charptrindex: formptr;
 
-  chartypenameindex, inputindex, outputindex: index; 
+  chartypenameindex, inputindex, outputindex: symbolptr; 
 
-  nullboundindex: index; {undefined boundid}
+  nullboundindex: symbolptr; {undefined boundid}
 
   emptysetgenerated: boolean; {true if '[]' already emitted}
   emptysetcount: integer; {where it is, if it is}
@@ -382,7 +381,7 @@ var
                                                evaluation}
   sp: - 1..oprnddepth; {top of operand stack}
 
-  keymap: array [hashindex] of index; {Index into symboltable by name}
+  keymap: array [hashindex] of symbolptr; {Index into symboltable by name}
 
   stringfilebase: integer; {top of stringfile when we enter analys}
 
@@ -392,7 +391,7 @@ var
   lastdebugrecord: integer; {last record written in debugger file}
   lastprocrecord: integer; {last procedure record written in debugger file}
   lastfilekey: integer; {used to generate unique ids for file and ptr types}
-  tabletop: index; {last entry in symboltable}
+  tabletop: symbolptr; {last entry in symboltable}
   undeftabletop: undefindex; {last entry in forward def table}
   displaytop: levelindex; {top of display stack}
   labelflag: labelptr; {used to mark end of form and label lists}
@@ -427,8 +426,8 @@ var
   linearfactor: integer; {saves const from genbinary to array index}
   skipfactor: boolean; {true sez factor already read when expression called}
 
-  varindex: index; {index of latest variable parsed}
-  varptr: entryptr; {pointer to name entry for varindex}
+  varindex: symbolptr; {index of latest variable parsed}
+  varptr: symbolptr; {pointer to name entry for varindex}
   resulttype: formptr; {type of current operation being parsed}
   resultform: types; {form for resulttype}
   result_range: operand_range; {range for current operation}
@@ -436,7 +435,7 @@ var
   forstack: array [forstackindex] of
       record
         containedgoto: boolean; {true says for loop contained goto statement}
-        forindex: index; {controlled vars for for loops}
+        forindex: symbolptr; {controlled vars for for loops}
         forrange: range;
       end;
 
@@ -463,15 +462,7 @@ var
 
   anynonpascalcalls: boolean; {set if block contains any non-pascal calls}
 
-{ Gross kludge to enable placement of structured constants in analys
-  overlay: }
-
-  structfollow: tokenset; {tokens which can follow structured constant}
-  structtype: index; {type of structured constant}
-  structvalue: operand; {the returned value}
   tempvars: integer; {number of locals available for register assignment}
-
-  bigtable: array [0..bigtablesize] of tableentry; {symboltable}
 
   formlist: formptr; { for disposing of statements }
   formcount: unsignedint; { for verifying that we disposed all of them }

@@ -126,7 +126,7 @@ procedure enterform(newtyp: types; {type for this form}
 }
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: index {resulting name index} );
+                        var wherefound: symbolptr {resulting name index} );
 
 { Search the symbol table for the current token identifier in scope
   "id".  If found, the name index will be placed in "wherefound".  If not
@@ -156,7 +156,7 @@ procedure searchlabels(value1: integer; {label value}
   if the label cannot be found.
 }
 
-procedure search(var wherefound: index {result of search} );
+procedure search(var wherefound: symbolptr {result of search} );
 
 { Search all available scopes for the current token.  The result is
   returned in "wherefound", with zero indicating no find.  The global
@@ -601,7 +601,7 @@ procedure enterform(newtyp: types; {type for this form}
 
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: index {resulting name index} );
+                        var wherefound: symbolptr {resulting name index} );
 
 { Search the symbol table for the current token identifier in scope
   "id".  If found, the name index will be placed in "wherefound".  If not
@@ -611,18 +611,18 @@ procedure searchsection(scope: scoperange; {scope id for search}
 }
 
   var
-    twherefound: index; {temp for wherefound during procedure}
+    twherefound: symbolptr; {temp for wherefound during procedure}
 
 
   begin {searchsection}
     twherefound := keymap[thistoken.key];
-    while (twherefound <> 0) and (bigtable[twherefound].namescope <> scope) do
-      twherefound := bigtable[twherefound].nextname;
-    if not probing and (twherefound <> 0) and
-       (bigtable[twherefound].lastoccurrence < display[displaytop].scope) and
-       (bigtable[twherefound].namekind in
+    while (twherefound <> nil) and (twherefound^.namescope <> scope) do
+      twherefound := twherefound^.nextname;
+    if not probing and (twherefound <> nil) and
+       (twherefound^.lastoccurrence < display[displaytop].scope) and
+       (twherefound^.namekind in
        [procname, funcname, constname, typename, standardproc, standardfunc, undeftypename, fieldname, undefname]) then
-      bigtable[twherefound].lastoccurrence := display[displaytop].scope;
+      twherefound^.lastoccurrence := display[displaytop].scope;
     wherefound := twherefound;
   end {searchsection} ;
 
@@ -668,7 +668,7 @@ procedure searchlabels(value1: integer; {label value}
     lev := i + 1;
   end {searchlabels} ;
 
-procedure search(var wherefound: index {result of search} );
+procedure search(var wherefound: symbolptr {result of search} );
 
 { Search all available scopes for the current token.  The result is
   returned in "wherefound", with zero indicating no find.  The global
@@ -677,7 +677,7 @@ procedure search(var wherefound: index {result of search} );
 
   var
     i: levelindex; {induction var for level search}
-    t: index; {temp result of search for each level}
+    t: symbolptr; {temp result of search for each level}
 
 
   begin {search}
@@ -685,7 +685,7 @@ procedure search(var wherefound: index {result of search} );
     repeat
       i := i - 1;
       searchsection(display[i].blockscope, t);
-    until (i = 0) or (t <> 0);
+    until (i = 0) or (t <> nil);
     lev := i;
     wherefound := t;
   end {search} ;
@@ -1437,7 +1437,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 }
 
       var
-        tindex: index; {type name index}
+        tindex: symbolptr; {type name index}
         kludge: constbuffer; {converts to integer}
         i: 1..cbufsize; {induction var for conversion}
         start, finish: addressrange; {start and end of constant in file}
@@ -1483,7 +1483,7 @@ procedure conststructure(form: formptr; {form found for this constant}
         if token = ident then
           begin
           search(tindex);
-          with bigtable[tindex] do
+          with tindex^ do
             if namekind = typename then
               begin
               if not compatible(typeindex, elttype) then warn(typesincomp);
@@ -1613,7 +1613,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 }
 
       var
-        currentfield: index; {name entry for this field}
+        currentfield: symbolptr; {name entry for this field}
         finished: boolean; {we used all of the fields we have}
 
 
@@ -1639,11 +1639,11 @@ procedure conststructure(form: formptr; {form found for this constant}
             while (currentfield < form^.lastfield) and not found do
               begin
               currentfield := currentfield + 1;
-              found := bigtable[currentfield].namescope = form^.fieldscope;
+              found := currentfield^.namescope = form^.fieldscope;
               end;
             if found then
-              constelement(bigtable[currentfield].offset + eltloc, bigtable[currentfield].vartype, sizeof(bigtable[currentfield].vartype,
-                           form^.packedflag), bigtable[currentfield].vartype^.typ = strings,
+              constelement(currentfield^.offset + eltloc, currentfield^.vartype, sizeof(currentfield^.vartype,
+                           form^.packedflag), currentfield^.vartype^.typ = strings,
                            form^.packedflag)
             else if form^.firstvariant = nil then
               begin
@@ -1654,10 +1654,10 @@ procedure conststructure(form: formptr; {form found for this constant}
             else
               begin
               tagoffset := 0;
-              if form^.tagfield <> 0 then
+              if form^.tagfield <> nil then
                 begin
-                elttype := bigtable[form^.tagfield].vartype;
-                tagoffset := bigtable[form^.tagfield].offset;
+                elttype := form^.tagfield^.vartype;
+                tagoffset := form^.tagfield^.offset;
                 end
               else if form^.firstvariant <> nil then
                 if form^.firstlabel <> nil then
@@ -1666,7 +1666,7 @@ procedure conststructure(form: formptr; {form found for this constant}
               else elttype := noneindex;
               constvalue(tagoffset + eltloc, elttype, false,
                          form^.packedflag, temp, written);
-              if form^.tagfield <> 0 then
+              if form^.tagfield <> nil then
                 begin
                 putvalue(tagoffset + eltloc, false, false,
                          form^.packedflag, sizeof(elttype, form^.packedflag),
@@ -1768,7 +1768,7 @@ procedure conststructure(form: formptr; {form found for this constant}
   var
     negate: boolean; {set if neg sign found}
     sign: boolean; {set if any sign found}
-    t: index; {Temp for index type for string constant}
+    t: symbolptr; {Temp for index type for string constant}
     t1: formptr; {temp for accessing types}
     unsvalue: unsignedint; {temp for unsigned operation}
 
@@ -1798,13 +1798,13 @@ procedure conststructure(form: formptr; {form found for this constant}
       else if token = ident then
         begin {either constant or constant structure}
         search(t);
-        if t = 0 then
+        if t = nil then
           begin
           warn(undefidenterr);
           gettoken;
           end
         else
-          with bigtable[t] do
+          with t^ do
             if namekind = constname then
               begin
               value1.typeindex := consttype;
@@ -1813,7 +1813,7 @@ procedure conststructure(form: formptr; {form found for this constant}
               gettoken;
               end
             else if (namekind = typename) then
-              conststructure(bigtable[t].typeindex, value1)
+              conststructure(t^.typeindex, value1)
             else
               begin
               warn(badconsterr);
@@ -1976,16 +1976,16 @@ function compatible(left, right: formptr {types to compare} ): boolean;
             else
               begin
               c := (switchcounters[standard] <= 0) and
-                   (bigtable[left^.ptrtypename].typeindex = bigtable[right^.ptrtypename].typeindex);
+                   (left^.ptrtypename^.typeindex = right^.ptrtypename^.typeindex);
               if not c then
                 begin {Allow compatibility between pointer types and pointers
                        created with the address operator if the base types are
                        the same. Also forstall error messages if either pointer
                        base type is undef. }
-                c := (bigtable[left^.ptrtypename].typeindex = noneindex) or
-                     (bigtable[right^.ptrtypename].typeindex = noneindex);
-                if bigtable[right^.ptrtypename].refdefined or bigtable[left^.ptrtypename].refdefined then
-                  c := c or compatible(bigtable[right^.ptrtypename].typeindex, bigtable[left^.ptrtypename].typeindex);
+                c := (left^.ptrtypename^.typeindex = noneindex) or
+                     (right^.ptrtypename^.typeindex = noneindex);
+                if right^.ptrtypename^.refdefined or left^.ptrtypename^.refdefined then
+                  c := c or compatible(right^.ptrtypename^.typeindex, left^.ptrtypename^.typeindex);
                 end;
               compatible := c;
               end;

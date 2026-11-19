@@ -6570,7 +6570,6 @@ varkey := regparamkey;
       var
         n: index; {name entry, from search}
         currentrecord: formptr; {current part of record spec}
-        currentptr: entryptr; {used to access currentrecord}
         tagtype: index; { tagfield type }
         callnew: boolean; {true if new instead of dispose}
         containedfile: boolean; {true if parent record contains file}
