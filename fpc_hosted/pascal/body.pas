@@ -1866,7 +1866,7 @@ procedure genregtargetop(regid: regrange; alloc: allockind; form: types);
    oprndstk[sp].operandkind := exproperand;
   end; {genregtargetop}
 
-procedure genparamvalue(p: entryptr; form: types; var stackparamcount: integer);
+procedure genparamvalue(p: nameptr; form: types; var stackparamcount: integer);
 
 { Generate pseudoop to push a parameter or move it to the proper
   register.  Stackparamcount is used to track how many parameters are allocated
@@ -1883,7 +1883,7 @@ procedure genparamvalue(p: entryptr; form: types; var stackparamcount: integer);
      genregtargetop(p^.regid, p^.varalloc, form);
   end {genparamvalue};
 
-procedure genparamaddr(p: entryptr; form: types; var stackparamcount: integer);
+procedure genparamaddr(p: nameptr; form: types; var stackparamcount: integer);
 
 { Generate the address of the param and either push it or move it to the proper
   register.  Stackparamcount is used to track how many parameters are allocated
@@ -2854,7 +2854,7 @@ procedure setshorttargetintsize;
   end {setshorttargetintsize} ;
 
 
-function checkforstack(varindex: index; {variable to check}
+function checkforstack(varindex: nameptr; {variable to check}
                        var where: forstackindex {for level} ): boolean;
 
 { Check a variable to see if it is being used as the controlled variable
@@ -3042,49 +3042,7 @@ procedure updatelabelnest;
         end;
   end {updatelabelnest} ;
 
-procedure regparamsinitial;
-
-{ We must assign the parameter registers used to pass parameters at the
-  beginning of the block.
-}
-
-  var
-    i: index; {induction var}
-    t: index; {last parameter index}
-
-begin {regparamsinitial}
-  t := bigtable[display[level].blockname].paramlist;
-{ DRB 2023 function return value might be passed as a regparam ptr
-  i := display[level].blockname  + 1;
-}
-  i := display[level].blockname;
-  while i <= t do
-    begin
-    if bigtable[i].allocated then
-      if (bigtable[i].varalloc <> normalalloc) then
-        begin
-        debugstmt(simple, 0, 0, 0);
-        intstate := opstate;
-        genlit(0);
-        pushdummy;
-        genlit(bigtable[i].regparamkey);
-        genlit(bigtable[i].regid);
-        oprndstk[sp].oprndlen := bigtable[i].length;
-        case bigtable[i].varalloc of
-          regparam: genunary(regparamop, none);
-          ptrregparam: genunary(ptrregparamop, none);
-          realregparam: genunary(realregparamop, none);
-          end; 
-        genoprndstmt;
-        end;
-      if bigtable[i].namekind in [procparam, funcparam] then
-        i := bigtable[i].nextparamlink;
-    i := i + 1;
-    end;
-end {regparamsinitial};
-
-
-procedure regparamsfinal;
+procedure regparams(initial: boolean {true if this is the first call});
 
 { If a parameter has been assigned to memory due to a reference by an
   inner procedure or being passed as a var parameter, we must tell
@@ -3093,52 +3051,76 @@ procedure regparamsfinal;
   location before any references are made to it.
 }
 
-  var
-    i: index; {induction var}
-    t: index; {last parameter index}
+  procedure oneregparam(p: nameptr {either an explicit param or a boundid});
 
-begin {regparamsfinal}
-  t := bigtable[display[level].blockname].paramlist;
+    begin {oneregparam}
+      if p^.allocated then
+        if (p^.varalloc <> normalalloc) then
+          begin
+          if not initial and p^.registercandidate then
+            begin
+            { add it to the list of vars to consider for regtemp
+              allocation.  Should only do this if there are procedure
+              calls but that comes later.  offset is set to regparamkey
+              to simplify possibletemp.
+            }
+            p^.offset := p^.regparamkey;
+            possibletemp(p);
+            end
+          else
+            begin
+            debugstmt(simple, 0, 0, 0);
+            intstate := opstate;
+            if initial then
+              begin
+              genlit(0);
+              pushdummy;
+              genlit(p^.regparamkey);
+              end
+            else
+              begin
+              getlevel(level, true);
+              genlit(p^.offset);
+              end;
+            genlit(p^.regid);
+            oprndstk[sp].oprndlen := p^.length;
+            case p^.varalloc of
+              regparam: genunary(regparamop, none);
+              ptrregparam: genunary(ptrregparamop, none);
+              realregparam: genunary(realregparamop, none);
+              end; 
+            genoprndstmt;
+            end;
+          end;
+    end {oneregparam};
+
+  var
+    p: nameptr; {for walking params}
+    f: formptr; {for processing conformant arrays}
+    lastparam: nameptr; {last parameter index}
+
+begin {regparams}
 { DRB 2023 function return value might be passed as a regparam ptr
+  t := display[level].blockname^.paramlist;
   i := display[level].blockname  + 1;
 }
-  i := display[level].blockname;
-  while i <= t do
+  if display[level].blockname <> nil then
     begin
-    if bigtable[i].allocated then
-      if (bigtable[i].varalloc <> normalalloc) then
-        begin
-        if bigtable[i].registercandidate then
-          begin
-          { add it to the list of vars to consider for regtemp
-            allocation.  Should only do this if there are procedure
-            calls but that comes later.  offset is set to regparamkey
-            to simplify possibletemp.
-          }
-          bigtable[i].offset := bigtable[i].regparamkey;
-          possibletemp(@(bigtable[i]));
-          end
-        else
-          begin
-          debugstmt(simple, 0, 0, 0);
-          intstate := opstate;
-          getlevel(level, true);
-          genlit(bigtable[i].offset);
-          genlit(bigtable[i].regid);
-          oprndstk[sp].oprndlen := bigtable[i].length;
-          case bigtable[i].varalloc of
-            regparam: genunary(regparamop, none);
-            ptrregparam: genunary(ptrregparamop, none);
-            realregparam: genunary(realregparamop, none);
-            end; 
-          genoprndstmt;
-          end;
-        end;
-      if bigtable[i].namekind in [procparam, funcparam] then
-        i := bigtable[i].nextparamlink;
-    i := i + 1;
+    p := display[level].blockname^.paramlist;
+    while p <> nil do
+      begin
+      oneregparam(p);
+      f := p^.vartype;
+      if f^.typ = conformantarrays then
+        repeat
+          if f^.lowbound <> nullboundptr then oneregparam(f^.lowbound);
+          if f^.highbound <> nullboundptr then oneregparam(f^.highbound);
+          f := f^.elementtype;
+        until f^.typ <> conformantarrays;
+      p := p^.paramlink;
+      end;
     end;
-end {regparamsfinal};
+end {regparams};
 
 
 procedure statement(follow: tokenset {legal following symbols} );
@@ -3171,7 +3153,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                      forindexallowed: boolean; {for index ok in context}
                      newflag: boolean; {newvarop to travrs}
                      parsing: boolean; {true if parsing a variable}
-                     varindex: index);
+                     varindex: nameptr);
     forward;
 
 { Parse a variable.  See the body for details
@@ -3193,7 +3175,7 @@ procedure statement(follow: tokenset {legal following symbols} );
 }
 
     var
-      lowid: index; {index of lowbound for a conformant array}
+      lowid: nameptr; {index of lowbound for a conformant array}
       et: formptr; {element type}
       es: addressrange; {element size in addressing units}
       packedaccess: boolean; {this is a packed conformant array}
@@ -3297,7 +3279,7 @@ procedure statement(follow: tokenset {legal following symbols} );
       indexwanted: formptr; { index type, used by onearrayindex}
       arrayelement: formptr; { element type, used by onearrayindex}
       p1: formptr; {used to access type}
-      fieldindex: index; {field selected}
+      fieldindex: nameptr; {field selected}
       newoff: integer; {new "off" for pointer or file refs}
 
 
@@ -3346,8 +3328,8 @@ procedure statement(follow: tokenset {legal following symbols} );
         lowerbound: integer; {lower bound of the array index}
 
         conformant: boolean; {the array is conformant}
-        lowid: index; {lower bound location for a conformant array}
-        highid: index; {upper bound location for a conformant array}
+        lowid: nameptr; {lower bound location for a conformant array}
+        highid: nameptr; {upper bound location for a conformant array}
         upperout, lowerout: boolean; {bounds could be out}
         power2: boolean; {multiplier is a power of two}
         power2value: integer; {which power of two it is}
@@ -3507,28 +3489,28 @@ procedure statement(follow: tokenset {legal following symbols} );
               if typ = fields then
                 begin
                 searchsection(fieldscope, fieldindex);
-                if fieldindex <> 0 then
+                if fieldindex <> nil then
                   begin
-                  newresulttype(bigtable[fieldindex].vartype);
-                  nowvariant := bigtable[fieldindex].varianttag;
-                  setnowunpacking(packedflag, bigtable[fieldindex].offset, nowunpacking);
+                  newresulttype(fieldindex^.vartype);
+                  nowvariant := fieldindex^.varianttag;
+                  setnowunpacking(packedflag, fieldindex^.offset, nowunpacking);
                   if nowunpacking then
                     begin
                     if not unpacking then
                       begin
-                      constpart := constpart + bigtable[fieldindex].offset div (bitsperunit *
+                      constpart := constpart + fieldindex^.offset div (bitsperunit *
                                    packingunit) * packingunit;
                       startunpacking(nowunpacking, constpart, unpacking);
-                      constpart := constpart + bigtable[fieldindex].offset mod (bitsperunit *
+                      constpart := constpart + fieldindex^.offset mod (bitsperunit *
                                    packingunit);
                       end
-                    else constpart := constpart + bigtable[fieldindex].offset;
+                    else constpart := constpart + fieldindex^.offset;
                     end
                   else if packedflag and not unpacking then
-                    constpart := constpart + bigtable[fieldindex].offset div bitsperunit
-                  else constpart := constpart + bigtable[fieldindex].offset;
+                    constpart := constpart + fieldindex^.offset div bitsperunit
+                  else constpart := constpart + fieldindex^.offset;
                   if packedflag and not unpacking then
-                    len := bigtable[fieldindex].length div bitsperunit
+                    len := fieldindex^.length div bitsperunit
                   else len := sizeof(resulttype, unpacking);
                   end
                 else
@@ -3550,7 +3532,7 @@ procedure statement(follow: tokenset {legal following symbols} );
             begin
             if typ = ptrs then
               begin
-              newresulttype(bigtable[ptrtypename].typeindex);
+              newresulttype(ptrtypename^.typeindex);
               newoff := ptrkey;
               end
             else if typ = files then
@@ -3607,14 +3589,14 @@ procedure statement(follow: tokenset {legal following symbols} );
     end {selector} ;
 
 
-  procedure parameterlist(procindex: index {procedure name entry} );
+  procedure parameterlist(procindex: nameptr {procedure name entry} );
     forward;
 
 { Syntactic routine to parse a parameter list, see body for details.
 }
 
 
-  procedure illegalident(varindex: index {index of illegal identifier} );
+  procedure illegalident(varindex: nameptr {index of illegal identifier} );
 
 { Called when an illegal identifier is found to try to do something sensible
   with the input.  This routine pushes a dummy result to keep the operand
@@ -3637,13 +3619,13 @@ procedure statement(follow: tokenset {legal following symbols} );
       oprndstk[sp].operandkind := varoperand;
       oprndstk[sp].typeindex := noneindex;
       oprndstk[sp].cvalue.representation := none;
-      if varindex = 0 then warn(undefidenterr)
+      if varindex = nil then warn(undefidenterr)
       else warn(wantvarname);
       gettoken;
       if token in [lbrack, dot, uparrow] then
         selector(true, false, true, false, unpacking, constpart, len, dummy1, dummy1, dummy2,
                  unpacking)
-      else if token = lpar then parameterlist(0);
+      else if token = lpar then parameterlist(nil);
       newresulttype(noneindex);
       oprndstk[sp].typeindex := noneindex;
       oprndstk[sp].cvalue.representation := none;
@@ -3680,7 +3662,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                      forindexallowed: boolean; {for index ok in context}
                      newflag: boolean; {newvarop to travrs}
                      parsing: boolean; {true if parsing a variable}
-                     varindex: index);
+                     varindex: nameptr);
 
 { Syntactic routine to parse a variable reference.
 
@@ -3720,7 +3702,7 @@ procedure statement(follow: tokenset {legal following symbols} );
       unpacking := false;
       varlev := lev;
       ownvar := false;
-      with bigtable[varindex] do
+      with varindex^ do
         begin
         if checkforstack(varindex, i) then
           begin
@@ -3755,7 +3737,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                                constconfparam, varconfparam, boundid]) and
                  (varalloc in [regparam, realregparam, ptrregparam]) then
                begin
-               if (varlev < level) then forcememoryparam(varlev, @(bigtable[varindex]));
+               if (varlev < level) then forcememoryparam(varlev, varindex);
 {DRB ???}
                if registercandidate then varkey := regparamkey;
                end;
@@ -3793,14 +3775,8 @@ procedure statement(follow: tokenset {legal following symbols} );
                   end
               else
                 begin {not within a with}
-{
-                constpart := off;
-}
                 constpart := offset;
                 off := offset;
-{
-                varkey := off;
-}
                 if (varlev = level) then
                   begin {local variable}
                   if not (varalloc in [usealloc, definealloc, sharedalloc]) and
@@ -3931,7 +3907,6 @@ varkey := regparamkey;
 
                 end;
               if refparam then
-{DRB check this}
                 begin
                 genlit(constpart);
                 genunary(indxop, ints);
@@ -4019,9 +3994,6 @@ varkey := regparamkey;
                   proctable[display[level].blockref].intlevelrefs := true;
                   end;
                 off := constpart;
-{DRB ???
-                varkey := off;
-}
                 newresulttype(vartype);
                 len := sizeof(resulttype, false);
                 if parsing then gettoken;
@@ -4072,15 +4044,15 @@ varkey := regparamkey;
 }
 
     var
-      resultindex: index; {used as temp, and dummy arg}
+      resultindex: nameptr; {used as temp, and dummy arg}
 
 
     begin {modifyvariable}
       search(resultindex);
-      if resultindex = 0 then illegalident(resultindex)
+      if resultindex = nil then illegalident(resultindex)
       else
         begin
-        with bigtable[resultindex] do
+        with resultindex^ do
           if namekind in
              [varname, fieldname, param, constparam, varparam, confparam,
              constconfparam, varconfparam] then
@@ -4104,7 +4076,7 @@ varkey := regparamkey;
   }
 
     var
-      fileindex: index; {to get to the file name}
+      fileindex: nameptr; {to get to the file name}
 
 
     begin
@@ -4113,7 +4085,7 @@ varkey := regparamkey;
         begin
         search(fileindex);
         if (fileindex = inputindex) or (fileindex = outputindex) then
-          filedeclared := bigtable[fileindex].programdecl;
+          filedeclared := fileindex^.programdecl;
         end;
     end {filedeclared} ;
 
@@ -4131,7 +4103,7 @@ varkey := regparamkey;
 }
 
     var
-      fileident: index; {for checking program statement declaration}
+      fileident: nameptr; {for checking program statement declaration}
 
 
     begin {fileparam}
@@ -4262,7 +4234,7 @@ varkey := regparamkey;
     end {parseextraargs} ;
 
 
-  procedure parameterlist(procindex: index {procedure name entry} );
+  procedure parameterlist(procindex: nameptr {procedure name entry} );
 
 { Syntactic procedure to parse a parameter list.
 
@@ -4279,8 +4251,7 @@ varkey := regparamkey;
 
     var
       stackparamcount: integer; {parameters found}
-      paramindex: integer; {next formal parameter index}
-      maxparams: integer; {max param (end of param index)}
+      paramindex: nameptr; {next formal parameter index}
       alreadywarned: boolean; {message already issued, don't duplicate}
       calltype: formptr; {used for function param return type}
 
@@ -4303,10 +4274,10 @@ varkey := regparamkey;
 }
 
       var
-        nextparam: index; {next formal param for this procedure}
+        nextparam: nameptr; {next formal param for this procedure}
         namekind: nametype; {namekind of the formal parameter}
         actualstdstring: boolean; {true if actual param is a standard string}
-        actualindex: index; {name for actual parameter}
+        actualindex: nameptr; {name for actual parameter}
         formaltype: formptr; {type of formal parameter}
         formallen: addressrange; {size of formal parameter}
 
@@ -4321,15 +4292,10 @@ varkey := regparamkey;
 }
 
 
-        function congruent(actual, lastactual: index; {limits of actual list}
-                           formal,
-         lastformal: index {same for formal list} ): boolean;
+        function congruent(actual, formal: nameptr): boolean;
 
-{ True if the actual procedure's parameter list (defined by "actual"
-  and "lastactual" is congruent to the formal procedure's parameter
-  list (defined by "formal" and "lastformal").  "actual" and "formal"
-  point to the procedure name, and "lastactual" and "lastformal" are
-  the last parameter entries for the procedures.
+{ True if the actual procedure is congruent to the formal procedure.  "actual"
+  and "formal" point to the procedure names.
 
   Two parameter lists are congruent if each parameter section is of
   the same kind (var, value, procedure, function), has the same number
@@ -4339,9 +4305,6 @@ varkey := regparamkey;
 
           var
             c: boolean; {local value of "congruent"}
-            procpar: boolean; {set if procedure parameter}
-            nexta, nextf: index; {links to next parameters}
-
 
           function equivtypes(formalt, actualt: formptr {type names} ): boolean;
 
@@ -4363,34 +4326,29 @@ varkey := regparamkey;
 
 
           begin {congruent}
-            c := (lastactual - actual) = (lastformal - formal);
-            actual := actual + 1; {point to first parameter}
-            formal := formal + 1;
-            while c and (actual <= lastactual) do
+            c := identical(actual^.vartype, formal^.vartype);
+            actual := actual^.paramlist;
+            formal := formal^.paramlist;
+            while c and (actual <> nil) and (formal <> nil) do
               begin
-              nexta := bigtable[actual].nextparamlink;
-              nextf := bigtable[formal].nextparamlink;
-              c := (bigtable[actual].namekind = bigtable[formal].namekind) and
-                   (bigtable[actual].lastinsection = bigtable[formal].lastinsection);
-              if c and bigtable[actual].lastinsection then
+              c := (actual^.namekind = formal^.namekind);
+              if c then
                 begin
-                procpar := bigtable[actual].namekind in [procparam, funcparam];
-                c := equivtypes(bigtable[actual].vartype, bigtable[formal].vartype);
-                if c and procpar then
-                  c := congruent(actual, nexta, formal, nextf);
+                c := equivtypes(actual^.vartype, formal^.vartype);
+                if c and (actual^.namekind in [procparam, funcparam])  then
+                  c := congruent(actual, formal);
                 end;
-              actual := nexta + 1;
-              formal := nextf + 1;
+              actual := actual^.paramlink;
+              formal := formal^.paramlink;
               end; {while}
-            congruent := c;
+            congruent := c and ((actual = nil) = (formal = nil));
           end {congruent} ;
 
 
         begin {callparam}
-          if bigtable[actualindex].namekind in [procparam, funcparam] then
+          if actualindex^.namekind in [procparam, funcparam] then
             begin
-            if not congruent(actualindex, bigtable[actualindex].nextparamlink, paramindex,
-                             bigtable[paramindex].nextparamlink) then
+            if not congruent(actualindex, paramindex) then
               warn(paramtypeerr);
             variable(true, false, true, false, true, actualindex);
             oprndstk[sp].oprndlen := procparamsize;
@@ -4398,14 +4356,13 @@ varkey := regparamkey;
             end
           else
             begin
-            if not congruent(actualindex, bigtable[actualindex].paramlist, paramindex,
-                             bigtable[paramindex].nextparamlink) or
-               ((proctable[bigtable[actualindex].procref].calllinkage <>
+            if not congruent(actualindex, paramindex) or
+               ((proctable[actualindex^.procref].calllinkage <>
                interruptcall) and
-               ((proctable[bigtable[actualindex].procref].calllinkage <> pascal2call) and
+               ((proctable[actualindex^.procref].calllinkage <> pascal2call) and
                not switcheverplus[windows])) then
               warn(paramtypeerr);
-            proctable[bigtable[actualindex].procref].isprocparam := true;
+            proctable[actualindex^.procref].isprocparam := true;
             getlevel(lev, false);
             if (level > 2) and (lev = level) then
               begin
@@ -4414,7 +4371,7 @@ varkey := regparamkey;
               end;
             if lev > 1 then
               proctable[display[level].blockref].intlevelrefs := true;
-            genlit(bigtable[actualindex].procref);
+            genlit(actualindex^.procref);
             oprndstk[sp].oprndlen := procparamsize;
             { DRB always on the stack for the moment even for aarch64.  Pascal
               proc params could be treated like quad-length structs in the
@@ -4459,9 +4416,7 @@ varkey := regparamkey;
         end {conformable} ;
 
 
-      procedure conformantparam(paramptr: entryptr; {points to the param itself}
-                                valueparam: boolean {this is a value parameter}
-                                );
+      procedure conformantparam(valueparam: boolean {this is a value parameter});
 
 { Parse a conformant parameter.  The bounds are passed only for the first
   in a group of conformant parameters.  If the actual parameter is itself
@@ -4473,7 +4428,7 @@ varkey := regparamkey;
           paramtypeptr: formptr; {for access to parameter type data}
           actualtypeptr: formptr; {for access to actual parameter bounds}
           at1, pt1: formptr; {for tracking down lists}
-          highid, lowid: index; {bound id's if conformant}
+          highid, lowid: nameptr; {bound id's if conformant}
           actualisconformant: boolean; {actual parameter is also conformant}
           desiredindex: formptr; {Index type of formal parameter}
           indexptr: formptr; {for access to actual index type}
@@ -4482,7 +4437,7 @@ varkey := regparamkey;
           paramtype: formptr; {index of parameter description}
           pushbounds: boolean; {push the bounds for this param}
 
-        procedure pushbound(which: index);
+        procedure pushbound(which: nameptr);
 
 { Push a boundid for a conformant parameter
 }
@@ -4499,14 +4454,14 @@ varkey := regparamkey;
 
 
         begin {conformantparam}
-          paramtype := paramptr^.vartype;
-          pushbounds := paramptr^.lastinsection;
+          paramtype := paramindex^.vartype;
+          pushbounds := paramindex^.lastinsection;
 
           if oprndstk[sp].oprndlen = 0 then oprndstk[sp].oprndlen := 1
           else if valueparam then genunary(pushcvalue, resultform);
 
           oprndstk[sp].oprndlen := ptrsize;
-          genparamaddr(@(bigtable[paramindex]), resultform, stackparamcount);
+          genparamaddr(paramindex, resultform, stackparamcount);
 
           if not identical(resulttype, lastconfactual) then
             warnbefore(confinconsistent);
@@ -4528,8 +4483,8 @@ varkey := regparamkey;
                 pt1 := paramtypeptr^.elementtype;
                 at1 := actualtypeptr^.elementtype;
 
-                boundidsize := bigtable[paramtypeptr^.lowbound].length;
-                boundidtype := bigtable[paramtypeptr^.lowbound].vartype;
+                boundidsize := paramtypeptr^.lowbound^.length;
+                boundidtype := paramtypeptr^.lowbound^.vartype;
                 highid := actualtypeptr^.highbound;
                 lowid := actualtypeptr^.lowbound;
                 desiredindex := paramtypeptr^.indextype;
@@ -4539,14 +4494,14 @@ varkey := regparamkey;
                 else pushint(lower(indexptr));
                 oprndstk[sp].typeindex := boundidtype;
                 oprndstk[sp].oprndlen := boundidsize;
-                genparamvalue(@(bigtable[paramtypeptr^.lowbound]), getform(indexptr), stackparamcount);
+                genparamvalue(paramtypeptr^.lowbound, getform(indexptr), stackparamcount);
                 genoprnd;
 
                 if actualisconformant then pushbound(highid)
                 else pushint(upper(indexptr));
                 oprndstk[sp].typeindex := boundidtype;
                 oprndstk[sp].oprndlen := boundidsize;
-                genparamvalue(@(bigtable[paramtypeptr^.highbound]), getform(indexptr), stackparamcount);
+                genparamvalue(paramtypeptr^.highbound, getform(indexptr), stackparamcount);
                 genoprnd;
 
                 paramtypeptr := pt1;
@@ -4563,142 +4518,148 @@ varkey := regparamkey;
 
       begin {oneactualparam}
         newresulttype(noneindex);
-        if (paramindex > maxparams) then
+        {undefined proc or func, alreadywarned is true, parse param list}
+        if procindex = nil then
+          expression(follow + [comma, colon, rpar], false)
+        else
           begin
-          if not alreadywarned then
+          if (paramindex = nil) then
             begin
-            warn(toomanyargs);
-            alreadywarned := true
-            end;
-          paramindex := maxparams
-          end;
-        namekind := bigtable[paramindex].namekind;
-        nextparam := bigtable[paramindex].nextparamlink + 1;
-        if alreadywarned or (namekind in [param, constparam, constconfparam, confparam]) or
-           (paramindex = 0) then
-          begin
-          expression(follow + [comma, colon, rpar], false);
-          actualstdstring := (resultform = arrays) and resulttype^.stringtype;
-          if not alreadywarned then
-            begin
-            formaltype := bigtable[paramindex].vartype;
-            formallen := bigtable[paramindex].length;
-            if namekind in [constparam, param] then
+            if not alreadywarned then
               begin
-              if (resultform = ints) and (getform(formaltype) = reals) then
-                begin
-                newresulttype(realindex);
-                genunary(float, ints);
-                end
-              else if (resultform = ints) and (getform(formaltype) = doubles) then
-                begin
-                newresulttype(doubleindex);
-                genunary(float_double, ints);
-                end
-              else if (resultform = reals) and
-                      (getform(formaltype) = doubles) then
-                begin
-                newresulttype(doubleindex);
-                oprndstk[sp].oprndlen := doublesize;
-                genunary(real_to_dbl, reals);
-                end
-              else if (getform(formaltype) = strings) and
-                      (resultform = chars) then
-                genunary(chrstrop, strings)
-              else if (getform(formaltype) = strings) and actualstdstring then
-                genunary(arraystrop, strings)
-              else
-                begin
-                if (switchcounters[standard] <= 0) and
-                   (getform(formaltype) = arrays) and formaltype^.stringtype and
-                   (resultform = chars) then
-                  begin
-                  newstringtype(resulttype, arrays, 1);
-                  newresulttype(resulttype);
-                  oprndstk[sp].typeindex := resulttype;
-                  end;
-                if not compatible(resulttype, formaltype) then
-                  warnbefore(paramtypeerr);
-                end;
-              gencheck(rangechkop, formaltype);
-              end
-            else if (namekind in [confparam, constconfparam]) and
-                    (resultform = conformantarrays) then
-              warnbefore(badconfactual);
-            if namekind in [param, constparam] then
-              if bigtable[paramindex].refparam then
-                begin
-                if (namekind = param) and bigtable[paramindex].modified and
-                   (oprndstk[sp].operandkind <> exproperand) then
-                  genunary(pushcvalue, resultform);
-                oprndstk[sp].oprndlen := ptrsize;
-                genparamaddr(@(bigtable[paramindex]), resultform, stackparamcount);
-                end
-              else
-                begin
-                oprndstk[sp].oprndlen := formallen;
-                genparamvalue(@(bigtable[paramindex]), resultform, stackparamcount);
-                end
-            else conformantparam(@(bigtable[paramindex]), bigtable[paramindex].modified);
+              warn(toomanyargs);
+              alreadywarned := true
+              end;
+            paramindex := procindex^.lastparam;
             end;
-          end
-        else if token = ident then
-          begin
-          search(actualindex);
-          if actualindex = 0 then illegalident(actualindex)
-          else
-            case namekind of
-              varparam:
+          namekind := paramindex^.namekind;
+          nextparam := paramindex^.paramlink;
+          if alreadywarned or (namekind in [param, constparam, constconfparam, confparam]) or
+             (paramindex = nil) then
+            begin
+            expression(follow + [comma, colon, rpar], false);
+            actualstdstring := (resultform = arrays) and resulttype^.stringtype;
+            if not alreadywarned then
+              begin
+              formaltype := paramindex^.vartype;
+              formallen := paramindex^.length;
+              if namekind in [constparam, param] then
                 begin
-                { varparams don't need to be forced to memory }
-                if (bigtable[actualindex].namekind in [param, funcparam, procparam, confparam,
-                                            constconfparam, boundid]) and
-                   (bigtable[actualindex].varalloc in [regparam, realregparam, ptrregparam]) then
-                  forcememoryparam(lev, @(bigtable[actualindex]));
-                modifyvariable(false, false);
-                if not (bigtable[paramindex].univparam or identical(bigtable[paramindex].vartype, resulttype)) then
-                  warnbefore(paramtypeerr);
-                oprndstk[sp].oprndlen := ptrsize;
-                genparamaddr(@(bigtable[paramindex]), resultform, stackparamcount);
-                if token in begexprset then warn(varparamerr);
-                end;
-              procparam:
-                if not (bigtable[actualindex].namekind in
-                   [forwardproc, externalproc, procname, procparam]) then
+                if (resultform = ints) and (getform(formaltype) = reals) then
                   begin
-                  warn(badprocparam);
-                  illegalident(actualindex)
+                  newresulttype(realindex);
+                  genunary(float, ints);
                   end
-                else callparam;
-              funcparam:
-                if not (bigtable[actualindex].namekind in
-                   [forwardfunc, externalfunc, funcname, funcparam]) then
+                else if (resultform = ints) and (getform(formaltype) = doubles) then
                   begin
-                  warn(badfuncparam);
-                  illegalident(actualindex)
+                  newresulttype(doubleindex);
+                  genunary(float_double, ints);
+                  end
+                else if (resultform = reals) and
+                        (getform(formaltype) = doubles) then
+                  begin
+                  newresulttype(doubleindex);
+                  oprndstk[sp].oprndlen := doublesize;
+                  genunary(real_to_dbl, reals);
+                  end
+                else if (getform(formaltype) = strings) and
+                        (resultform = chars) then
+                  genunary(chrstrop, strings)
+                else if (getform(formaltype) = strings) and actualstdstring then
+                  genunary(arraystrop, strings)
+                else
+                  begin
+                  if (switchcounters[standard] <= 0) and
+                     (getform(formaltype) = arrays) and formaltype^.stringtype and
+                     (resultform = chars) then
+                    begin
+                    newstringtype(resulttype, arrays, 1);
+                    newresulttype(resulttype);
+                    oprndstk[sp].typeindex := resulttype;
+                    end;
+                  if not compatible(resulttype, formaltype) then
+                    warnbefore(paramtypeerr);
+                  end;
+                gencheck(rangechkop, formaltype);
+                end
+              else if (namekind in [confparam, constconfparam]) and
+                      (resultform = conformantarrays) then
+                warnbefore(badconfactual);
+              if namekind in [param, constparam] then
+                if paramindex^.refparam then
+                  begin
+                  if (namekind = param) and paramindex^.modified and
+                     (oprndstk[sp].operandkind <> exproperand) then
+                    genunary(pushcvalue, resultform);
+                  oprndstk[sp].oprndlen := ptrsize;
+                  genparamaddr(paramindex, resultform, stackparamcount);
                   end
                 else
                   begin
-                  newresulttype(bigtable[paramindex].vartype);
-                  if bigtable[actualindex].namekind = funcparam then
-                    calltype := bigtable[actualindex].vartype
-                  else calltype := bigtable[actualindex].vartype;
-                  if not identical(resulttype, calltype) then
-                    warn(paramtypeerr);
-                  callparam;
-                  end;
-              varconfparam:
-                begin
-                modifyvariable(true, false);
-                conformantparam(@(bigtable[paramindex]), false);
-                if token in begexprset then warn(varparamerr);
-                end;
+                  oprndstk[sp].oprndlen := formallen;
+                  genparamvalue(paramindex, resultform, stackparamcount);
+                  end
+              else conformantparam(paramindex^.modified);
               end;
-          end
-        else warn(novarerr);
-        paramindex := nextparam;
-        parsecolons(0);
-        genoprnd;
+            end
+          else if token = ident then
+            begin
+            search(actualindex);
+            if actualindex = nil then illegalident(actualindex)
+            else
+              case namekind of
+                varparam:
+                  begin
+                  { varparams don't need to be forced to memory }
+                  if (actualindex^.namekind in [param, funcparam, procparam, confparam,
+                                              constconfparam, boundid]) and
+                     (actualindex^.varalloc in [regparam, realregparam, ptrregparam]) then
+                    forcememoryparam(lev, @(actualindex^));
+                  modifyvariable(false, false);
+                  if not (paramindex^.univparam or identical(paramindex^.vartype, resulttype)) then
+                    warnbefore(paramtypeerr);
+                  oprndstk[sp].oprndlen := ptrsize;
+                  genparamaddr(paramindex, resultform, stackparamcount);
+                  if token in begexprset then warn(varparamerr);
+                  end;
+                procparam:
+                  if not (actualindex^.namekind in
+                     [forwardproc, externalproc, procname, procparam]) then
+                    begin
+                    warn(badprocparam);
+                    illegalident(actualindex)
+                    end
+                  else callparam;
+                funcparam:
+                  if not (actualindex^.namekind in
+                     [forwardfunc, externalfunc, funcname, funcparam]) then
+                    begin
+                    warn(badfuncparam);
+                    illegalident(actualindex)
+                    end
+                  else
+                    begin
+                    newresulttype(paramindex^.vartype);
+                    if actualindex^.namekind = funcparam then
+                      calltype := actualindex^.vartype
+                    else calltype := actualindex^.vartype;
+                    if not identical(resulttype, calltype) then
+                      warn(paramtypeerr);
+                    callparam;
+                    end;
+                varconfparam:
+                  begin
+                  modifyvariable(true, false);
+                  conformantparam(false);
+                  if token in begexprset then warn(varparamerr);
+                  end;
+                end;
+            end
+          else warn(novarerr);
+          paramindex := nextparam;
+          parsecolons(0);
+          genoprnd;
+        end;
         verify1([rpar, comma] + follow, badparamerr);
       end {oneactualparam} ;
 
@@ -4706,20 +4667,15 @@ varkey := regparamkey;
     begin {parameterlist}
       lastconfactual := noneindex;
       alreadywarned := false;
-      with bigtable[procindex] do
-        if (procindex = 0) or
-           not (namekind in
-           [funcparam, procparam, externalfunc, procname, funcname, externalproc, forwardfunc,
-           forwardproc]) then
-          begin
-          maxparams := procindex;
-          alreadywarned := true;
-          end
-        else if (namekind in [funcparam, procparam]) then
-          maxparams := nextparamlink
-        else maxparams := paramlist;
+      if (procindex = nil) or not (procindex^.namekind in
+         [funcparam, procparam, externalfunc, procname, funcname, externalproc, forwardfunc,
+         forwardproc]) then
+        begin
+        alreadywarned := true;
+        paramindex := nil;
+        end
+      else paramindex := procindex^.paramlist;
       stackparamcount := 0;
-      paramindex := procindex + 1;
       if token = lpar then
         begin
         gettoken;
@@ -4731,13 +4687,13 @@ varkey := regparamkey;
           end;
         verifytoken(rpar, norparerr);
         end;
-      if (paramindex <= maxparams) and not alreadywarned then
+      if (paramindex <> nil) and not alreadywarned then
         warnbefore(toofewargs);
       genlit(stackparamcount);
     end {parameterlist} ;
 
 
-  procedure procedurecall(where: index {proc name index} );
+  procedure procedurecall(where: nameptr {proc name index} );
 
 { Syntactic routine to parse a procedure call:
 
@@ -4762,7 +4718,7 @@ varkey := regparamkey;
 
     begin {procedurecall}
       gettoken;
-      with bigtable[where] do
+      with where^ do
         begin
         ftype := vartype;
         pref := procref;
@@ -4817,7 +4773,7 @@ varkey := regparamkey;
     end {procedurecall} ;
 
 
-  procedure paramcall(where: index {procedure name index} );
+  procedure paramcall(where: nameptr {procedure name index} );
 
 { Syntactic routine to parse a parameter procedure call.  The
   syntax is the same as for an ordinary procedure call, but the
@@ -4885,8 +4841,8 @@ varkey := regparamkey;
         if getform(currentrecord) = fields then
           begin
           tagtype := noneindex;
-          if currentrecord^.tagfield <> 0 then
-            tagtype := bigtable[currentrecord^.tagfield].vartype
+          if currentrecord^.tagfield <> nil then
+            tagtype := currentrecord^.tagfield^.vartype
           else if currentrecord^.firstvariant <> nil then
             begin
             f := currentrecord^.firstvariant;
@@ -4926,7 +4882,7 @@ varkey := regparamkey;
     var
       unpacking: boolean; {true if unpacking a record or array}
       setisconst: boolean; {true if [setexpression] is constant}
-      varindex: index; {index of var if found}
+      varindex: nameptr; {index of var if found}
       constpart, constantlen, off, varkey: addressrange;
       {"selector" args for const struct}
       ownvar: boolean; {false as only const structs are handled here}
@@ -5334,7 +5290,7 @@ varkey := regparamkey;
 }
 
         var
-          typeident: index; {name block for type ident}
+          typeident: nameptr; {name block for type ident}
           oldemitflag: boolean; {so we can turn of intcode emission}
           oldcheck: boolean; {and the unassigned value check}
 
@@ -5345,15 +5301,15 @@ varkey := regparamkey;
           if token = ident then
             begin
             search(typeident);
-            if typeident = 0 then warn(undefidenterr)
+            if typeident = nil then warn(undefidenterr)
             else
               begin
-              if bigtable[typeident].namekind in [typename, undeftypename] then
+              if typeident^.namekind in [typename, undeftypename] then
                 begin
-                restype := bigtable[typeident].typeindex;
+                restype := typeident^.typeindex;
                 gettoken;
                 end
-              else if bigtable[typeident].namekind in
+              else if typeident^.namekind in
                       [varname, fieldname, param, varparam, boundid] then
                 begin
                 oldemitflag := emitflag;
@@ -5489,7 +5445,8 @@ varkey := regparamkey;
 }
 
         var
-          varindex: index;
+          varindex: nameptr;
+          typenameptr: nameptr; {points to the type name created for this ref}
 
 
         begin {reffunction}
@@ -5507,9 +5464,8 @@ varkey := regparamkey;
             end;
           oprndstk[sp].oprndlen := ptrsize;
           genunary(addrop, ptrs);
-          if tabletop = tablesize then fatal(tablefull)
-          else tabletop := tabletop + 1;
-          with bigtable[tabletop] do
+          newname(typenameptr);
+          with typenameptr^ do
             begin
             dbgsymbol := 0;
             namekind := typename;
@@ -5521,7 +5477,7 @@ varkey := regparamkey;
           enterform(ptrs, resulttype);
           with resulttype^ do
             begin
-            ptrtypename := tabletop;
+            newname(ptrtypename);
             ptrkey := lastfilekey;
             lastfilekey := lastfilekey - 1;
             size := ptrsize;
@@ -5947,10 +5903,10 @@ varkey := regparamkey;
           ident:
             begin
             search(varindex);
-            if varindex = 0 then illegalident(varindex)
+            if varindex = nil then illegalident(varindex)
             else
               begin
-              with bigtable[varindex] do
+              with varindex^ do
                 case namekind of
                   noname: illegalident(varindex);
                   constname, scalarname, typename:
@@ -6568,9 +6524,9 @@ varkey := regparamkey;
 }
 
       var
-        n: index; {name entry, from search}
+        n: nameptr; {name entry, from search}
         currentrecord: formptr; {current part of record spec}
-        tagtype: index; { tagfield type }
+        tagtype: nameptr; { tagfield type }
         callnew: boolean; {true if new instead of dispose}
         containedfile: boolean; {true if parent record contains file}
 
@@ -6584,9 +6540,9 @@ varkey := regparamkey;
         if token = ident then
           begin
           search(n);
-          if n <> 0 then
-            if (bigtable[n].namekind = param) and (bigtable[n].varalloc = regparam) then
-              forcememoryparam(lev, @(bigtable[n]));
+          if n <> nil then
+            if (n^.namekind = param) and (n^.varalloc = regparam) then
+              forcememoryparam(lev, @(n^));
           modifyvariable(true, true);
           if not (resultform in [none, ptrs]) then warnbefore(noptrvar);
           genstdparamaddr(ptrs, regparams);
@@ -6597,9 +6553,9 @@ varkey := regparamkey;
         with resulttype^ do
           if typ = ptrs then
             begin
-            currentrecord := bigtable[ptrtypename].typeindex;
-            if bigtable[ptrtypename].namekind = undeftypename then
-              bigtable[ptrtypename].lastoccurrence := display[level].scope;
+            currentrecord := ptrtypename^.typeindex;
+            if ptrtypename^.namekind = undeftypename then
+              ptrtypename^.lastoccurrence := display[level].scope;
             containedfile := currentrecord^.containsfile;
             end;
         parsetagparams(currentrecord);
@@ -6682,7 +6638,7 @@ varkey := regparamkey;
 }
 
       var
-        filetype: index;
+        filetype: nameptr;
         readflag: boolean; {true if "read", rather than "readln"}
 
 
@@ -6859,7 +6815,7 @@ varkey := regparamkey;
             writelen: addressrange; {length of write parameter}
             writeregparams: regparamstype; {for tracking param alloc}
             stringflag: boolean; {used to check for string argument}
-            basetype: index; {pointer to base type}
+            basetype: nameptr; {pointer to base type}
 
           begin {onewriteparam}
             initregparams(writeregparams);
@@ -7339,7 +7295,7 @@ varkey := regparamkey;
         end
       else genbinary(moveop, leftform);
       genoprndstmt;
-      with bigtable[varindex] do
+      with varindex^ do
         if namekind in
            [varname, fieldname, param, constparam, varparam, confparam,
             constconfparam, varconfparam] then
@@ -7674,7 +7630,7 @@ varkey := regparamkey;
       forlen: addressrange; {length of controlled var}
       localflag: boolean; {true if var unused by interior procs}
       t: forstackindex; {used for searching for stack}
-      forvar: index; {index of controlled var}
+      forvar: nameptr; {index of controlled var}
       fortype: formptr; {type of for var}
       initconst, initout: boolean; {initial value constant, out of range}
       initlcheck, inithcheck: boolean; {set if low or high needs checking}
@@ -7698,7 +7654,7 @@ varkey := regparamkey;
     begin {forstatement}
       loopfactor := loopfactor + 1;
       getexprstmt(begfor);
-      forvar := 0;
+      forvar := nil;
       fortype := noneindex;
       lowerbound := 0;
       upperbound := 0;
@@ -7707,11 +7663,11 @@ varkey := regparamkey;
       if token = ident then
         begin
         search(forvar);
-        if forvar = 0 then warn(undefidenterr)
+        if forvar = nil then warn(undefidenterr)
         else
           begin
           if checkforstack(forvar, t) then warn(modifiedfor);
-          with bigtable[forvar] do
+          with forvar^ do
             if namekind in [varname, param, constparam, varparam] then
               begin
               if namekind = constparam then
@@ -7878,7 +7834,7 @@ varkey := regparamkey;
             end
           end;
         end;
-      with bigtable[forvar] do
+      with forvar^ do
         if namekind in [varname, fieldname, param, varparam] then
           modified := true;
       oldcheck := checkundefs;
@@ -7896,7 +7852,7 @@ varkey := regparamkey;
       loopfactor := loopfactor - 1;
       if not (forstack[forsp].containedgoto and
          (switchcounters[standard] > 0)) and (nest = 1) then
-        if bigtable[forvar].namekind = varname then bigtable[forvar].modified := false;
+        if forvar^.namekind = varname then forvar^.modified := false;
       forsp := forsp - 1;
     end {forstatement} ;
 
@@ -7929,7 +7885,7 @@ varkey := regparamkey;
 
       var
         off: addressrange; {offset of with variable}
-        i: index; {index of with variable}
+        i: nameptr; {index of with variable}
         l: levelindex; {level of with variable}
 
 
@@ -7938,8 +7894,8 @@ varkey := regparamkey;
         if token = ident then
           begin
           search(i);
-          if bigtable[i].namekind in [varname, fieldname, param, varparam] then
-            off := bigtable[i].offset
+          if i^.namekind in [varname, fieldname, param, varparam] then
+            off := i^.offset
           else off := 0;
           l := lev;
           modifyvariable(true, true);
@@ -8056,15 +8012,15 @@ i: levelindex;
     else if token = ident then
       begin
       search(varindex);
-      if varindex = 0 then illegalassign
+      if varindex = nil then illegalassign
       else
         begin
-        case bigtable[varindex].namekind of
-          standardproc: standardprocedures(bigtable[varindex].procid);
+        case varindex^.namekind of
+          standardproc: standardprocedures(varindex^.procid);
           varname, fieldname, param, constparam, varparam, confparam,
           constconfparam, varconfparam:
             begin
-            if bigtable[varindex].namekind in [constparam, constconfparam] then
+            if varindex^.namekind in [constparam, constconfparam] then
               warn(constparamassign);
             newexprstmt(simple);
             assignment;
@@ -8083,7 +8039,7 @@ i: levelindex;
             end;
           funcname:
             begin
-            bigtable[varindex].modified := true;
+            varindex^.modified := true;
             newexprstmt(simple);
             if (lev >= level) or (varindex <> display[lev + 1].blockname) then
               begin
@@ -8135,63 +8091,63 @@ procedure body;
       len, off: addressrange;
 
     begin {functionreturn}
-      if bigtable[display[level].blockname].allocated {and (bigtable[display[level].blockname].varalloc = normalalloc)} and
-         (paramalloc(@(bigtable[display[level].blockname]), resulttype) <> normalalloc) then
+      with display[level] do
         begin
-        newexprstmt(simple);
-        newresulttype(bigtable[display[level].blockname].vartype);
-
-        off := bigtable[display[level].blockname].offset;
-        len := sizeof(resulttype, false);
-
-        if bigtable[display[level].blockname].varalloc <> normalalloc then
+        if (blockname <> nil) and blockname^.allocated then
           begin
-          genlit(0);
-          pushdummy;
-          genlit(bigtable[display[level].blockname].regparamkey);
-          genlit(bigtable[display[level].blockname].regid);
-          len := bigtable[display[level].blockname].length;
-          if bigtable[display[level].blockname].refparam then
+          newexprstmt(simple);
+          newresulttype(blockname^.vartype);
+          off := blockname^.offset;
+          len := sizeof(resulttype, false);
+          if blockname^.varalloc <> normalalloc then
             begin
-            resultform := ptrs;
-            len := ptrsize;
+            genlit(0);
+            pushdummy;
+            genlit(display[level].blockname^.regparamkey);
+            genlit(display[level].blockname^.regid);
+            len := display[level].blockname^.length;
+            if blockname^.refparam then
+              begin
+              resultform := ptrs;
+              len := ptrsize;
+              end
             end
-          end
-        else
-          begin
-          getlevel(level, false);
-          genlit(off);
-          genunary(indxop, ints);
+          else
+            begin
+            getlevel(level, false);
+            genlit(off);
+            genunary(indxop, ints);
+            end;
+          oprndstk[sp].oprndlen := len;
+          case blockname^.varalloc of
+            regparam: genunary(regparamop, none);
+            ptrregparam: genunary(ptrregparamop, none);
+            realregparam: genunary(realregparamop, none);
+            end; 
+          if unsigned(resulttype, len, false) then genop(unsvarop)
+          else genop(varop);
+          genint(len);
+          genint(level);
+          genint(off);
+          genint(0);
+          oprndstk[sp].oprndlen := len;
+          oprndstk[sp].extended := resulttype^.extendedrange;
+          oprndstk[sp].operandkind := varoperand;
+          genoprnd;
+          genlit(blockname^.regid);
+          case paramalloc(blockname, resulttype)  of
+            regparam: genop(regreturnop);
+            ptrregparam: genop(ptrregreturnop);
+            realregparam: genop(realregreturnop);
+            otherwise warn(compilerwritererr);
+            end; 
+          genint(len);
+          genint(1);
+          genform(resultform);
+          sp := sp + 1;
+          oprndstk[sp].operandkind := exproperand;
+          genoprndstmt;
           end;
-        oprndstk[sp].oprndlen := len;
-        case bigtable[display[level].blockname].varalloc of
-          regparam: genunary(regparamop, none);
-          ptrregparam: genunary(ptrregparamop, none);
-          realregparam: genunary(realregparamop, none);
-          end; 
-        if unsigned(resulttype, len, false) then genop(unsvarop)
-        else genop(varop);
-        genint(len);
-        genint(level);
-        genint(off);
-        genint(0);
-        oprndstk[sp].oprndlen := len;
-        oprndstk[sp].extended := resulttype^.extendedrange;
-        oprndstk[sp].operandkind := varoperand;
-        genoprnd;
-        genlit(bigtable[display[level].blockname].regid);
-        case paramalloc(@(bigtable[display[level].blockname]), resulttype)  of
-          regparam: genop(regreturnop);
-          ptrregparam: genop(ptrregreturnop);
-          realregparam: genop(realregreturnop);
-          otherwise warn(compilerwritererr);
-        end; 
-        genint(len);
-        genint(1);
-        genform(resultform);
-        sp := sp + 1;
-        oprndstk[sp].operandkind := exproperand;
-        genoprndstmt;
         end;
     end; {functionreturn}
 
@@ -8200,7 +8156,7 @@ procedure body;
     nest := 1;
     jumpoutnest := maxint;
     nolabelsofar := true;
-    regparamsinitial;
+    regparams(true);
     if token in [ifsym..gotosym, ident] then warn(nobeginerr)
     else verifytoken(beginsym, nobeginerr);
     statement(neverskipset);
@@ -8210,7 +8166,7 @@ procedure body;
       else verify1([semicolon], nosemierr);
       statement(neverskipset);
       end;
-    regparamsfinal;
+    regparams(false);
     functionreturn;
   end {body} ;
 

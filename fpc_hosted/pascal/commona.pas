@@ -117,6 +117,12 @@ procedure verifytoken(tok: tokentype; {acceptable token}
   is missing.
 }
 
+procedure newname(var where: nameptr);
+
+{ allocate a new nameentry, and link it in to namelist, but do no
+  initialization.
+}
+
 procedure enterform(newtyp: types; {type for this form}
                     var where: formptr {new entry});
 
@@ -126,13 +132,13 @@ procedure enterform(newtyp: types; {type for this form}
 }
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: symbolptr {resulting name index} );
+                        var wherefound: nameptr {resulting name index} );
 
-{ Search the symbol table for the current token identifier in scope
+{ Search the name table for the current token identifier in scope
   "id".  If found, the name index will be placed in "wherefound".  If not
   found, zero will be returned. If the identifier found proves to be
   a constant or type identifier we will update "lastoccurrence" within
-  the symbol table entry to allow enforcement of scope restrictions.
+  the name table entry to allow enforcement of scope restrictions.
 }
 
 
@@ -156,7 +162,7 @@ procedure searchlabels(value1: integer; {label value}
   if the label cannot be found.
 }
 
-procedure search(var wherefound: symbolptr {result of search} );
+procedure search(var wherefound: nameptr {result of search} );
 
 { Search all available scopes for the current token.  The result is
   returned in "wherefound", with zero indicating no find.  The global
@@ -211,7 +217,7 @@ function negaterealconst(realbuffer: realarray {real constant value} ):
  { function to negate a real constant independent of the host }
 
 
-procedure constant(follow: tokenset; {legal following symbols}
+procedure constant(follow: tokenset; {legal following names}
                    dumpvalue: boolean; {true says dump string}
                    var value1: operand {resulting constant} );
 
@@ -565,6 +571,20 @@ procedure verifytoken(tok: tokentype; {acceptable token}
 
 
 
+procedure newname(var where: nameptr);
+
+{ allocate a new nameentry, and link it in to namelist, but do no
+  initialization.
+}
+
+  begin {newname}
+    new(where);
+    where^.prevname := namelist;
+    namelist := where;
+    namecount := namecount + 1;
+    where^.nameindex := namecount;
+  end {newname};
+
 procedure enterform(newtyp: types; {type for this form}
                     var where: formptr {new entry});
 
@@ -601,17 +621,17 @@ procedure enterform(newtyp: types; {type for this form}
 
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: symbolptr {resulting name index} );
+                        var wherefound: nameptr {resulting name index} );
 
-{ Search the symbol table for the current token identifier in scope
+{ Search the name table for the current token identifier in scope
   "id".  If found, the name index will be placed in "wherefound".  If not
   found, zero will be returned. If the identifier found proves to be
   a constant or type identifier we will update "lastoccurrence" within
-  the symbol table entry to allow enforcement of scope restrictions.
+  the name table entry to allow enforcement of scope restrictions.
 }
 
   var
-    twherefound: symbolptr; {temp for wherefound during procedure}
+    twherefound: nameptr; {temp for wherefound during procedure}
 
 
   begin {searchsection}
@@ -668,7 +688,7 @@ procedure searchlabels(value1: integer; {label value}
     lev := i + 1;
   end {searchlabels} ;
 
-procedure search(var wherefound: symbolptr {result of search} );
+procedure search(var wherefound: nameptr {result of search} );
 
 { Search all available scopes for the current token.  The result is
   returned in "wherefound", with zero indicating no find.  The global
@@ -677,7 +697,7 @@ procedure search(var wherefound: symbolptr {result of search} );
 
   var
     i: levelindex; {induction var for level search}
-    t: symbolptr; {temp result of search for each level}
+    t: nameptr; {temp result of search for each level}
 
 
   begin {search}
@@ -835,7 +855,7 @@ function negaterealconst(realbuffer: realarray {real constant value} ):
     negaterealconst := realbuffer;
   end {negaterealconst} ;
 
-procedure constant(follow: tokenset; {legal following symbols}
+procedure constant(follow: tokenset; {legal following names}
                    dumpvalue: boolean; {true says dump string}
                    var value1: operand {resulting constant} );
 
@@ -1437,13 +1457,13 @@ procedure conststructure(form: formptr; {form found for this constant}
 }
 
       var
-        tindex: symbolptr; {type name index}
+        tindex: nameptr; {type name index}
         kludge: constbuffer; {converts to integer}
         i: 1..cbufsize; {induction var for conversion}
         start, finish: addressrange; {start and end of constant in file}
 
 
-      procedure getconstant(follow: tokenset; {legal following symbols}
+      procedure getconstant(follow: tokenset; {legal following names}
                             elttype: formptr; {desired value type}
                             var value1: operand {result} );
 
@@ -1613,7 +1633,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 }
 
       var
-        currentfield: symbolptr; {name entry for this field}
+        currentfield: nameptr; {name entry for this field}
         finished: boolean; {we used all of the fields we have}
 
 
@@ -1768,7 +1788,7 @@ procedure conststructure(form: formptr; {form found for this constant}
   var
     negate: boolean; {set if neg sign found}
     sign: boolean; {set if any sign found}
-    t: symbolptr; {Temp for index type for string constant}
+    t: nameptr; {Temp for index type for string constant}
     t1: formptr; {temp for accessing types}
     unsvalue: unsignedint; {temp for unsigned operation}
 

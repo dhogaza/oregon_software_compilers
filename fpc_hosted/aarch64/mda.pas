@@ -42,7 +42,7 @@ function setalign(size: addressrange): addressrange;
 
 { determines the offset from the fp for the first variable }
 
-function paramalloc(paramptr: entryptr; typeptr: formptr): allockind;
+function paramalloc(paramptr: nameptr; typeptr: formptr): allockind;
 
 { Determine which type of register a param can be allocated to,
   if any.
@@ -77,7 +77,7 @@ procedure alloc(align: alignmentrange; {variable alignment}
   newly allocated field is returned in "varloc", and "spacesize"
   is updated to include the new field.}
 
-procedure allocparam(paramptr: entryptr; {the param we are allocating}
+procedure allocparam(paramptr: nameptr; {the param we are allocating}
                      align: alignmentrange; {param alignment}
                      length: addressrange; {length of param}
                      var paramsize: addressrange; {if passed on stack}
@@ -88,7 +88,7 @@ procedure allocparam(paramptr: entryptr; {the param we are allocating}
 { Allocate space or a register for a single parameter.
 }
 
-procedure allocfunction(funcptr: entryptr;
+procedure allocfunction(funcptr: nameptr;
                         var blocksize: addressrange);
 
 { Function return values are allocated in local variable storage and allowed to
@@ -178,7 +178,7 @@ function roundpackedsize(spacesize: addressrange; {rounded space}
 }
 
 
-procedure possibletemp(p: entryptr);
+procedure possibletemp(p: nameptr);
 
 {
     Purpose:
@@ -276,7 +276,7 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
   calling standard.
 }
 
-procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
+procedure forcememoryparam(varlev: levelindex; paramptr: nameptr);
 
 {Register parameters must be assigned to the stack if it is referenced
  by a nested procedure.  
@@ -305,7 +305,7 @@ begin {setalign}
   end;
 end {setalign};
 
-function paramalloc(paramptr: entryptr; typeptr: formptr): allockind;
+function paramalloc(paramptr: nameptr; typeptr: formptr): allockind;
 
 { Determine which type of register a param can be allocated to,
   if any.
@@ -326,7 +326,7 @@ function  allocparamoffset(var blocksize, length: addressrange;
     else overflowed := true;
   end {allocparamoffset};
 
-procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
+procedure forcememoryparam(varlev: levelindex; paramptr: nameptr);
 
 {Register parameters must be assigned to the stack if it is referenced
  by a nested procedure.  
@@ -369,16 +369,15 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
 }
 
   var
-    i: index; {induction var}
-    t: index; {last parameter index}
-    bn: index; {block name index}
+    i: nameptr; {induction var}
+    t: nameptr; {last parameter index}
     newoffset: addressrange; {dummy to fix code gen bug on the PDP-11}
     runningparamsize: addressrange;
 
   begin {fixupparamoffsets}
     with display[level] do
       begin
-      bn := blockname;
+
       if endofdefs then
         begin
         blocksize := forcealign(blocksize, stackalign, false);
@@ -386,22 +385,21 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
           ownsize := forcealign(ownsize, targetintsize, false);
         end;
 
-      t := bigtable[bn].paramlist;
-
-      { DRB gcc assigns addresses on the stack in left-right order but
-        evaluates the parameter list in reverse order.  This makes sense
-        when you consider that C has variable-length parameter lists. }
-      runningparamsize := blocksize + paramsize;
-      i := bn + 1;
-      while i <= t do
+      if blockname <> nil then
         begin
-        if bigtable[i].varalloc = normalalloc then
+        t := blockname^.paramlist;
+
+        { DRB gcc assigns addresses on the stack in left-right order but
+          evaluates the parameter list in reverse order.  This makes sense
+          when you consider that C has variable-length parameter lists. }
+
+        runningparamsize := blocksize + paramsize;
+        while t <> nil do
           begin
-          bigtable[i].offset := bigtable[i].offset + blocksize;
-          if bigtable[i].namekind in [procparam, funcparam] then
-            i := bigtable[i].nextparamlink;
+          if t^.varalloc = normalalloc then
+            t^.offset := t^.offset + blocksize;
+          t := t^.paramlink;
           end;
-        i := i + 1;
         end;
 
       end {with display};
@@ -468,7 +466,7 @@ procedure allocstdparam(form: types; var regparams: regparamstype;
         end;
   end {allocstdparam};
 
-procedure allocparam(paramptr: entryptr; {the param we are allocating}
+procedure allocparam(paramptr: nameptr; {the param we are allocating}
                      align: alignmentrange; {param alignment}
                      length: addressrange; {length of param}
                      var paramsize: addressrange; {if passed on stack}
@@ -568,7 +566,7 @@ procedure alloc(align: alignmentrange; {variable alignment}
     else overflowed := true;
   end; {alloc}
 
-procedure allocfunction(funcptr: entryptr;
+procedure allocfunction(funcptr: nameptr;
                         var blocksize: addressrange);
 
 { Function return values are allocated in local variable storage and allowed to
@@ -812,7 +810,7 @@ function roundpackedsize(spacesize: addressrange; {rounded space}
 
 
 
-procedure possibletemp(p:entryptr);
+procedure possibletemp(p:nameptr);
 
 {
     Purpose:

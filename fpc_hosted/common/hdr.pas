@@ -363,7 +363,7 @@ type
   proctableentry =
     packed record
       charindex: stringtableindex; {index in stringfile to name of proc}
-      opensfile: boolean; {true if proc any files}
+      opensfile: boolean; {true if proc opens any files}
       realfunction: boolean; {true if function returning real result}
       farptrfunction: boolean; {true if function returning far pointer}
       globaldeath: boolean; {true if proc deadly to globals}
