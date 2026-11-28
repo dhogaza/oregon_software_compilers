@@ -941,7 +941,8 @@ procedure alloconevar(t: nameptr; { name entry for variable }
   end {alloconevar} ;
 
 
-procedure variablelist(follow: tokenset; { legal following symbols }
+procedure variablelist(var first, last: nameptr; {list of names we've parsed}
+                       follow: tokenset; { legal following symbols }
                        f1: tokenset; {desired terminating symbols}
                        id: integer; { scope id }
                        dbgscope: p_symbolindex; {ditto for debugger}
@@ -995,8 +996,6 @@ procedure variablelist(follow: tokenset; { legal following symbols }
 
   var
     startset: tokenset; {All tokens to be found in a varlist}
-    first: nameptr; {first ident in a list}
-    last: nameptr; {last ident in a list}
     p: nameptr; {induction var for allocation}
     f: formptr; {type of a variable list}
     a: alignmentrange; {alignment for one varlist}
@@ -1741,6 +1740,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         t: nameptr; {tag field name entry (0 for undiscriminated)}
         oldany: boolean; {old value of anyfile}
         firstdbglabel: p_symbolindex; {index of first variant label for debug}
+        first, last: nameptr; {list of names in this record}
 
       procedure onelabel;
 
@@ -1829,11 +1829,12 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           firstvariant := nil;
           tagfield := nil;
           typ := fields;
-          firstfield := namelist;
-          variablelist(follow + [rpar, casesym, endsym], [rpar, endsym], id,
-                       dbgscope, startsize, a, fieldname, false, packflag, false);
-          lastfield := namelist;
-          while (lastfield^.namescope <> fieldscope) or (lastfield <> firstfield) do
+          firstfield := nil;
+          last := nil;
+          variablelist(firstfield, lastfield, follow + [rpar, casesym, endsym], [rpar, endsym],
+                       id, dbgscope, startsize, a, fieldname, false, packflag, false);
+          while (lastfield <> nil) and
+                ((lastfield^.namescope <> fieldscope) or (lastfield <> firstfield)) do
             lastfield := lastfield^.prevname;
           containsfile := anyfile;
           anyfile := oldany;
@@ -2212,12 +2213,15 @@ procedure vardefinition(sharedvar: boolean {if 'shared' section});
 
   var
     a: alignmentrange; {default alignment}
+    first, last: nameptr; {dummies for a vardefinition}
 
 
   begin {vardefinition}
     gettoken;
+    first := nil;
+    last := nil;
     with display[level] do
-      variablelist(neverskipset, [], blockscope, dbgscope, blocksize, a,
+      variablelist(first, last, neverskipset, [], blockscope, dbgscope, blocksize, a,
                    varname, true, false, sharedvar);
   end {vardefinition} ;
 
@@ -2236,13 +2240,26 @@ procedure changeparamids(firstparam: nameptr; {entry of first parameter}
 
   var
     p: nameptr; {for stepping through parameters}
+    f: formptr; {for changing boundids}
 
+  procedure changeoneparamid(p: nameptr);
+
+  begin {changeoneparamid}
+    if (p^.namescope <> deadscope) then p^.namescope := n;
+  end {changeoneparamid};
 
   begin {changeparamids}
     p := firstparam;
     while p <> nil do
       begin
-      if (p^.namescope <> deadscope) then p^.namescope := n;
+      changeoneparamid(p);
+      f := p^.vartype;
+      if f^.typ = conformantarrays then
+        repeat
+          if f^.lowbound <> nullboundptr then changeoneparamid(f^.lowbound);
+          if f^.highbound <> nullboundptr then changeoneparamid(f^.highbound);
+          f := f^.elementtype;
+        until f^.typ <> conformantarrays;
       p := p^.paramlink;
       end;
   end {changeparamids} ;
@@ -2405,7 +2422,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
         alloconeparam(routineindex, returntype, routinekind, paramsize, blocksize,
                       regparams, stackalign, procparamsize);
         lastscope := t;
-        changeparamids(routineindex^.paramlink, deadscope);
+        changeparamids(routineindex^.paramlist, deadscope);
         verify([rpar, semicolon], begparamhdr + neverskipset, badparamerr);
         if token = semicolon then gettoken;
       end {routineparam} ;
@@ -2773,8 +2790,11 @@ procedure procdefinition;
     verifytoken(semicolon, nosemierr);
     with procindex^ do
       begin
-      paramlist := first;
-      lastparam := last; 
+      if not forwardbody then
+        begin
+        paramlist := first;
+        lastparam := last; 
+        end;
       proctable[procref].globaldeath := false;
       proctable[procref].invalidateptrchks := false;
       proctable[procref].charindex := charindex;
@@ -2894,7 +2914,7 @@ procedure procdefinition;
         else namekind := procname;
 
         modified := not functiondefinition;
-        if forwardbody then changeparamids(procindex^.paramlink, lastscope)
+        if forwardbody then changeparamids(procindex^.paramlist, lastscope)
         else
           begin
           { bump lastscopemark as parameter list lives a reality separate than
@@ -2921,10 +2941,9 @@ procedure procdefinition;
         if not procindex^.modified then
           warnat(nofuncass, funcline, funccol);
         proctable[procindex^.procref].bodydefined := true;
-        directiveindex := procindex^.paramlink; {cache buffer...}
         if forwardbody then
-          changeparamids(procindex^.paramlink, deadscope);
-        directiveindex := procindex^.paramlink;
+          changeparamids(procindex^.paramlist, deadscope);
+        directiveindex := procindex^.paramlist;
         while directiveindex <> nil do
           begin
           directiveindex^.modified := directiveindex^.parammodified;

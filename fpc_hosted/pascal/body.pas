@@ -5476,7 +5476,7 @@ varkey := regparamkey;
           enterform(ptrs, resulttype);
           with resulttype^ do
             begin
-            newname(ptrtypename);
+            ptrtypename := typenameptr;
             ptrkey := lastfilekey;
             lastfilekey := lastfilekey - 1;
             size := ptrsize;
