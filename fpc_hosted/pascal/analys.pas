@@ -490,6 +490,7 @@ procedure enterident(scope: integer; {scope id for entry}
       where^.allocated := false;
       where^.paramlist := nil;
       where^.lastparam := nil;
+      where^.modified := false;
       if token = ident then
         begin
         where^.charindex := thistoken.keypos;
@@ -672,6 +673,7 @@ procedure onevar(id: integer; {Scope in which to enter ident}
       refparam := false;
       vartab_state := new_entry;
       paramlink := nil;
+      modified := false;
 
       if sharedvar and (token in [definesym, usesym, originsym]) then
         warn(badsharedvar);

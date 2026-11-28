@@ -4254,7 +4254,6 @@ varkey := regparamkey;
       paramindex: nameptr; {next formal parameter index}
       alreadywarned: boolean; {message already issued, don't duplicate}
       calltype: formptr; {used for function param return type}
-
       lastconfactual: formptr; {type of last actual conformant parameter}
 
 
@@ -4588,7 +4587,7 @@ varkey := regparamkey;
               if namekind in [param, constparam] then
                 if paramindex^.refparam then
                   begin
-                  if (namekind = param) and paramindex^.modified and
+                  if (namekind = param) and paramindex^.parammodified and
                      (oprndstk[sp].operandkind <> exproperand) then
                     genunary(pushcvalue, resultform);
                   oprndstk[sp].oprndlen := ptrsize;
@@ -4599,7 +4598,7 @@ varkey := regparamkey;
                   oprndstk[sp].oprndlen := formallen;
                   genparamvalue(paramindex, resultform, stackparamcount);
                   end
-              else conformantparam(paramindex^.modified);
+              else conformantparam(paramindex^.parammodified);
               end;
             end
           else if token = ident then
