@@ -141,11 +141,11 @@ _main:
 	bl	_p_wtb_o 
 	bl	_p_wtln_o 
 # Line: 95, Stmt: 0
-	mov	x28,94
+	mov	x26,94
 # Line: 96, Stmt: 0
 	mov	x27,5
 # Line: 97, Stmt: 0
-	mov	x26,189
+	mov	x28,189
 # Line: 98, Stmt: 0
 	adrp	x14,.L32766@PAGE
 	add	x15,x14,.L32766+48@PAGEOFF
@@ -156,7 +156,7 @@ _main:
 	str	x16,[x14],16
 	mov	x14,x27
 .L32764:
-	cmp	w14,w28
+	cmp	w14,w26
 	b.hi	.L32763
 	mov	x15,1
 	add	x13,x25,.L32767+40@PAGEOFF
@@ -236,8 +236,8 @@ _main:
 	mov	x2,x1
 	bl	_p_wts_o 
 	add	x15,x25,.L32767+40@PAGEOFF
-	asr	x16,x26,3
-	and	x17,x26,7
+	asr	x16,x28,3
+	and	x17,x28,7
 	ldrb	w16,[x15, x16]
 	asr	x16,x16,x17
 	ands	xzr,x16,1
@@ -316,8 +316,8 @@ _main:
 	mov	x2,x1
 	bl	_p_wts_o 
 	add	x15,x25,.L32767+40@PAGEOFF
-	asr	x16,x28,3
-	and	x17,x28,7
+	asr	x16,x26,3
+	and	x17,x26,7
 	ldrb	w16,[x15, x16]
 	asr	x16,x16,x17
 	ands	xzr,x16,1
@@ -502,8 +502,8 @@ _main:
 	str	x16,[x14],16
 	mov	x15,1
 	sub	x14,x29,56
-	asr	x16,x26,3
-	and	x17,x26,7
+	asr	x16,x28,3
+	and	x17,x28,7
 	lsl	x15,x15,x17
 	ldrb	w17,[x14, x16]
 	orr	x17,x17,x15
