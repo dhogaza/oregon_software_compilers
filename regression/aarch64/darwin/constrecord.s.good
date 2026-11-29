@@ -1,0 +1,75 @@
+#
+#  Constants
+#
+	.section	__TEXT,__const
+	.align 12
+.L32766:
+	.byte	0x01,0x00,0x00,0x00,0x02,0x00,0x00,0x00,0x61,0x00,0x00,0x00
+	.byte	0x04,0x00,0x00,0x00,0x01,0x62,0x63,0x00,0x00,0x00,0x00,0x00
+	.byte	0x03,0x00,0x00,0x00,0x02,0x00,0x00,0x00,0x7A,0x01,0x00,0x00
+	.byte	0x00,0x80,0x3C,0xBC,0x28,0x74,0x79,0x70,0x65,0x20,0x74,0x20
+	.byte	0x65,0x78,0x70,0x65,0x63,0x74,0x69,0x6E,0x67,0x3A,0x20,0x20
+	.byte	0x20,0x31,0x20,0x20,0x32,0x20,0x20,0x61,0x20,0x20,0x34,0x20
+	.byte	0x20,0x74,0x72,0x75,0x65,0x20,0x62,0x20,0x63,0x00
+	.text
+	.align 2
+#
+##	 (main)
+#
+	.global _main
+_main:
+	sub	sp,sp,32
+	stp	x30,x29,[sp,16]
+	add	x29,sp,16
+	str	x28,[x29,-8]
+	bl	_p_initio 
+# Line: 28, Stmt: 1
+# Line: 29, Stmt: 2
+	adrp	x28,.L32767@PAGE
+	adrp	x14,.L32766@PAGE
+	add	x15,x14,.L32766@PAGEOFF
+	add	x28,x28,.L32767+24@PAGEOFF
+	ldr	x16,[x15],8
+	str	x16,[x28],8
+	ldr	x16,[x15],8
+	str	x16,[x28],8
+	ldrh	w17,[x15],2
+	strh	w17,[x28],2
+	ldrb	w17,[x15],1
+	strb	w17,[x28],1
+# Line: 30, Stmt: 0
+	add	x0,x14,.L32766+41@PAGEOFF
+	mov	x1,40
+	mov	x2,x1
+	bl	_p_wts_o 
+	bl	_p_wtln_o 
+# Line: 31, Stmt: 0
+	adrp	x28,.L32767@PAGE
+	ldrsw	x0,[x28,.L32767+24@PAGEOFF]
+	mov	x1,3
+	bl	_p_wti_o 
+	ldrsw	x0,[x28,.L32767+28@PAGEOFF]
+	mov	x1,3
+	bl	_p_wti_o 
+	ldrb	w0,[x28,.L32767+32@PAGEOFF]
+	mov	x1,3
+	bl	_p_wtc_o 
+	ldrsw	x0,[x28,.L32767+36@PAGEOFF]
+	mov	x1,3
+	bl	_p_wti_o 
+	ldrsb	w0,[x28,.L32767+40@PAGEOFF]
+	mov	x1,6
+	bl	_p_wtb_o 
+	ldrb	w0,[x28,.L32767+41@PAGEOFF]
+	mov	x1,2
+	bl	_p_wtc_o 
+	ldrb	w0,[x28,.L32767+42@PAGEOFF]
+	mov	x1,2
+	bl	_p_wtc_o 
+	bl	_p_wtln_o 
+.L2:
+	ldr	x28,[x29,-8]
+	ldp	x30,x29,[sp,16]
+	add	sp,sp,32
+	ret
+	.comm	.L32767,64,12
