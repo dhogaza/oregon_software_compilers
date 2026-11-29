@@ -299,7 +299,7 @@ _p_pos:
 _p_copy:
 	sub	sp,sp,304
 # Line: 317, Stmt: 1
-	str	x2,[sp]
+	str	x2,[sp,8]
 # Line: 318, Stmt: 2
 	ldrb	w15,[x0]
 # Line: 319, Stmt: 0
@@ -311,26 +311,26 @@ _p_copy:
 # Line: 320, Stmt: 0
 	sub	w2,w15,w1
 	add	w2,w2,1
-	str	x2,[sp]
+	str	x2,[sp,8]
 .L29:
 # Line: 321, Stmt: 0
-	ldr	x14,[sp]
+	ldr	x14,[sp,8]
 	tbnz	x14,31,.L32
 	cmp	w1,1
 	b.ge	.L31
 .L32:
 # Line: 322, Stmt: 0
 	mov	x2,xzr
-	str	x2,[sp]
+	str	x2,[sp,8]
 .L31:
 # Line: 323, Stmt: 0
-	ldr	x14,[sp]
+	ldr	x14,[sp,8]
 	strb	w14,[sp,40]
 # Line: 324, Stmt: 0
 	mov	x15,1
 .L28:
 # Line: 325, Stmt: 0
-	ldr	x14,[sp]
+	ldr	x14,[sp,8]
 	cmp	w14,wzr
 	b.le	.L34
 .L35:
@@ -346,7 +346,7 @@ _p_copy:
 # Line: 330, Stmt: 0
 	sub	w13,w14,1
 	mov	x2,x13
-	str	x2,[sp]
+	str	x2,[sp,8]
 	b	.L28
 .L34:
 # Line: 332, Stmt: 0
@@ -511,7 +511,7 @@ _p_trimleft:
 #
 	.global _p_trimright
 _p_trimright:
-	sub	sp,sp,304
+	sub	sp,sp,288
 # Line: 385, Stmt: 1
 # Line: 386, Stmt: 2
 	ldrb	w15,[x0]
@@ -528,7 +528,7 @@ _p_trimright:
 	b	.L58
 .L59:
 # Line: 389, Stmt: 0
-	strb	w15,[sp,40]
+	strb	w15,[sp,24]
 # Line: 390, Stmt: 0
 	mov	x13,x15
 	mov	x14,1
@@ -536,7 +536,7 @@ _p_trimright:
 	cmp	w14,w13
 	b.gt	.L62
 # Line: 391, Stmt: 0
-	add	x12,sp,16
+	add	x12,sp,0
 	add	x12,x12,w14, sxtw 0
 	ldrb	w16,[x0, w14, sxtw]
 	strb	w16,[x12,24]
@@ -544,7 +544,7 @@ _p_trimright:
 	b.vc	.L63
 .L62:
 # Line: 392, Stmt: 0
-	add	x13,sp,40
+	add	x13,sp,24
 	add	x12,x8,xzr
 	ldrb	w16,[x13],1
 	strb	w16,[x12],1
@@ -558,7 +558,7 @@ _p_trimright:
 	strb	wzr,[x12],1
 # Line: 393, Stmt: 0
 .L56:
-	add	sp,sp,304
+	add	sp,sp,288
 	ret
 	.text
 	.align 2
@@ -3791,8 +3791,7 @@ getcurrentdir:
 	add	x29,sp,16
 	str	x28,[x29,-8]
 # Line: 1428, Stmt: 1
-	str	x8,[x29,-16]
-# Line: 1429, Stmt: 2
+# Line: 1429, Stmt: 0
 	mov	x0,xzr
 	mov	x1,xzr
 	bl	_getcwd
@@ -3805,21 +3804,19 @@ getcurrentdir:
 	mov	x0,x28
 	bl	_free
 # Line: 1432, Stmt: 0
-	ldr	x15,[x29,-16]
-	add	x14,x29,24
-	add	x15,x15,xzr
-	ldrb	w16,[x14],1
-	strb	w16,[x15],1
+	add	x15,x29,24
+	add	x14,x8,xzr
+	ldrb	w16,[x15],1
+	strb	w16,[x14],1
 	cbz	x16,.L32697
 .L32696:
-	ldrb	w17,[x14],1
-	strb	w17,[x15],1
+	ldrb	w17,[x15],1
+	strb	w17,[x14],1
 	subs	x16,x16,1
 	cbnz	x16,.L32696
 .L32697:
-	strb	wzr,[x15],1
+	strb	wzr,[x14],1
 # Line: 1433, Stmt: 0
-	ldr	x8,[x29,-16]
 .L347:
 	ldr	x28,[x29,-8]
 	ldp	x30,x29,[sp,16]

@@ -153,10 +153,10 @@ _main:
 .L16:
 	str	x15,[x29,-64]
 # Line: 47, Stmt: 0
-	mov	x27,1
+	mov	x26,1
 .L17:
 # Line: 48, Stmt: 0
-	mov	x28,1
+	mov	x27,1
 .L18:
 # Line: 50, Stmt: 0
 	mov	w16,10
@@ -173,47 +173,46 @@ _main:
 # Line: 54, Stmt: 0
 	bl	.P2  // initsets
 # Line: 55, Stmt: 0
-	ldrb	w0,[x22,.L32767+24@PAGEOFF]
+	mov	x0,x28
 	bl	.P3  // putnumset
 # Line: 56, Stmt: 0
 	ldrh	w0,[x22,.L32767+30@PAGEOFF]
 	bl	.P4  // putalphaset
 # Line: 57, Stmt: 0
-	ldrb	w15,[x22,.L32767+24@PAGEOFF]
-	ldrb	w14,[x22,.L32767+25@PAGEOFF]
-	cmp	w15,w14
-	cset	w26,eq
+	ldrb	w15,[x22,.L32767+25@PAGEOFF]
+	cmp	w28,w15
+	cset	w14,eq
+	strb	w14,[x22,.L32767+48@PAGEOFF]
 # Line: 58, Stmt: 0
-	ldrb	w15,[x22,.L32767+24@PAGEOFF]
-	cmp	w15,w14
-	cset	w25,eq
+	cmp	w28,w15
+	cset	w15,eq
+	strb	w15,[x22,.L32767+49@PAGEOFF]
 # Line: 59, Stmt: 0
 	movz	x16,18
 	ldrh	w15,[x22,.L32767+30@PAGEOFF]
 	bics	xzr,x15,x16
-	cset	w24,eq
+	cset	w15,eq
+	strb	w15,[x22,.L32767+50@PAGEOFF]
 # Line: 60, Stmt: 0
 	ldrh	w15,[x22,.L32767+30@PAGEOFF]
 	mov	x14,18
 	bics	xzr,x14,x15
-	cset	w23,eq
+	cset	w25,eq
 # Line: 61, Stmt: 0
 	mov	x15,18
 	ands	w16,w15,2
-	cset	w15,ne
-	strb	w15,[x22,.L32767+52@PAGEOFF]
+	cset	w23,ne
 # Line: 62, Stmt: 0
 	mov	x15,18
 	ands	w16,w15,4
-	cset	w15,ne
-	strb	w15,[x22,.L32767+53@PAGEOFF]
+	cset	w24,ne
 	ldr	x15,[x29,-64]
-	add	w28,w28,1
-	cmp	w28,650
-	b.le	.L18
-.L19:
 	add	w27,w27,1
 	cmp	w27,650
+	b.le	.L18
+.L19:
+	add	w26,w26,1
+	cmp	w26,650
 	b.le	.L17
 .L20:
 	ldr	x15,[x29,-64]
