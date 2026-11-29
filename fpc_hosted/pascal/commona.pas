@@ -1653,55 +1653,45 @@ procedure conststructure(form: formptr; {form found for this constant}
         begin {constfield}
           if finished then
             constelement(eltloc, noneindex, unitsize, false, false)
+          else if currentfield <> nil then
+            begin
+            constelement(currentfield^.offset + eltloc, currentfield^.vartype, sizeof(currentfield^.vartype,
+                         form^.packedflag), currentfield^.vartype^.typ = strings,
+                         form^.packedflag);
+            currentfield := currentfield^.paramlink;
+            end
+          else if form^.firstvariant = nil then
+            begin
+            finished := true;
+            warnbefore(badconsterr);
+            constelement(curloc, noneindex, unitsize, false, false);
+            end
           else
             begin
-            found := false;
-            while (currentfield < form^.lastfield) and not found do
+            tagoffset := 0;
+            if form^.tagfield <> nil then
               begin
-              currentfield := currentfield + 1;
-              found := currentfield^.namescope = form^.fieldscope;
-              end;
-            if found then
-              constelement(currentfield^.offset + eltloc, currentfield^.vartype, sizeof(currentfield^.vartype,
-                           form^.packedflag), currentfield^.vartype^.typ = strings,
-                           form^.packedflag)
-            else if form^.firstvariant = nil then
-              begin
-              finished := true;
-              warnbefore(badconsterr);
-              constelement(curloc, noneindex, unitsize, false, false);
+              elttype := form^.tagfield^.vartype;
+              tagoffset := form^.tagfield^.offset;
               end
-            else
-              begin
-              tagoffset := 0;
-              if form^.tagfield <> nil then
-                begin
-                elttype := form^.tagfield^.vartype;
-                tagoffset := form^.tagfield^.offset;
-                end
-              else if form^.firstvariant <> nil then
-                if form^.firstlabel <> nil then
-                  elttype := form^.firstlabel^.varlabtype
-                else elttype := noneindex
-              else elttype := noneindex;
-              constvalue(tagoffset + eltloc, elttype, false,
-                         form^.packedflag, temp, written);
-              if form^.tagfield <> nil then
-                begin
-                putvalue(tagoffset + eltloc, false, false,
-                         form^.packedflag, sizeof(elttype, form^.packedflag),
-                         temp);
-                end;
-              searchvariants(form, temp);
-              currentfield := form^.firstfield - 1;
-              end;
+            else if form^.firstvariant <> nil then
+              if form^.firstlabel <> nil then
+                elttype := form^.firstlabel^.varlabtype
+              else elttype := noneindex
+            else elttype := noneindex;
+            constvalue(tagoffset + eltloc, elttype, false, form^.packedflag, temp, written);
+            if form^.tagfield <> nil then
+              putvalue(tagoffset + eltloc, false, false, form^.packedflag,
+                       sizeof(elttype, form^.packedflag), temp);
+            searchvariants(form, temp);
+            currentfield := form^.firstfield;
             end;
         end {constfield} ;
 
 
       begin {constrecord}
         finished := false;
-        currentfield := form^.firstfield - 1;
+        currentfield := form^.firstfield;
 
         constfield;
         while token in [lpar, comma] + begconstset do
@@ -1710,7 +1700,7 @@ procedure conststructure(form: formptr; {form found for this constant}
           constfield;
           end;
 
-        if (currentfield < form^.lastfield) or (form^.firstvariant <> nil) then
+        if (currentfield <> nil{form^.lastfield}) or (form^.firstvariant <> nil) then
           warnbefore(badconsterr);
       end {constrecord} ;
 

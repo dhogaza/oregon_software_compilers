@@ -996,13 +996,24 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
 
   var
     startset: tokenset; {All tokens to be found in a varlist}
-    p: nameptr; {induction var for allocation}
+    p, p1: nameptr; {track first and last of one piece}
     f: formptr; {type of a variable list}
     a: alignmentrange; {alignment for one varlist}
     typelen: addressrange; {length of one varlist element}
-    varcount: integer; {number of variables in list}
     startpos: integer; {position of first var in source file}
     startline: integer; {line number of first var}
+
+    procedure addvar(varptr: nameptr);
+
+    {add this parameter to the list of params}
+
+    begin {addparam}
+      varptr^.paramlink := nil;
+      if first = nil then first := varptr
+      else last^.paramlink := varptr;
+      last := varptr;
+    end {addparam};
+
 
   begin {variablelist}
 
@@ -1024,16 +1035,13 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
       startpos := thistoken.filepos;
       startline := thistoken.line;
 
-      onevar(id, varkind, first, sharedvar);
-      varcount := 1;
-      last := first;
+      onevar(id, varkind, p, sharedvar);
+      addvar(p);
       while token in [ident, comma] do
         begin
         verifytoken(comma, nocommaerr);
-        p := last;
-        onevar(id, varkind, last, sharedvar);
-        p^.paramlink := last;
-        varcount := varcount + 1;
+        onevar(id, varkind, p1, sharedvar);
+        addvar(p1);
         end;
 
       f := noneindex;
@@ -1043,13 +1051,11 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
       if notrecord and f^.containsfile then
         proctable[display[level].blockref].opensfile := true;
 
-      p := first;
       repeat
         getallocdata(f, varkind, packedresult, size, typelen, a, align);
         alloconevar(p, f, varkind, size, a, typelen, packedresult);
         p := p^.paramlink;
-        varcount := varcount - 1;
-      until varcount = 0;
+      until p = nil;
 
       {must end on semicolon or in f1 for no error}
       if token = semicolon then gettoken
@@ -1830,12 +1836,9 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           tagfield := nil;
           typ := fields;
           firstfield := nil;
-          last := nil;
+          lastfield := nil;
           variablelist(firstfield, lastfield, follow + [rpar, casesym, endsym], [rpar, endsym],
                        id, dbgscope, startsize, a, fieldname, false, packflag, false);
-          while (lastfield <> nil) and
-                ((lastfield^.namescope <> fieldscope) or (lastfield <> firstfield)) do
-            lastfield := lastfield^.prevname;
           containsfile := anyfile;
           anyfile := oldany;
 
@@ -2214,7 +2217,6 @@ procedure vardefinition(sharedvar: boolean {if 'shared' section});
   var
     a: alignmentrange; {default alignment}
     first, last: nameptr; {dummies for a vardefinition}
-
 
   begin {vardefinition}
     gettoken;
