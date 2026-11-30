@@ -501,7 +501,6 @@ procedure enterident(scope: integer; {scope id for entry}
       where^.varalloc := normalalloc; { initialization needed for $multidef }
       where^.allocated := false;
       where^.paramlist := nil;
-      where^.lastparam := nil;
       where^.modified := false;
       if token = ident then
         begin
@@ -2430,7 +2429,6 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
         routineptr^.length := procparamsize;
         routineptr^.next := nil;
         routineptr^.paramlist := firstparam;
-        routineptr^.lastparam := lastparam;
         intleveldummy := routinekind = funcparam;
         getfunctiontype(intleveldummy, false, returntype);
         alloconeparam(routineptr, returntype, routinekind, paramsize, blocksize,
@@ -2805,10 +2803,7 @@ procedure procdefinition;
     with procptr^ do
       begin
       if not forwardbody then
-        begin
         paramlist := first;
-        lastparam := last; 
-        end;
       proctable[procref].globaldeath := false;
       proctable[procref].invalidateptrchks := false;
       proctable[procref].charindex := charindex;

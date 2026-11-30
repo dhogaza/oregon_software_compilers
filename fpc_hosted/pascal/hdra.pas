@@ -211,7 +211,6 @@ type
            refparam: boolean; {if pass by reference}
            next: nameptr; {for walking parameters and record fields}
            paramlist: nameptr; {head of proc/procparam parameter list}
-           lastparam: nameptr; {tail of proc/procparam parameter list}
            offset: unsignedint; {address of item within block}
            regparamkey: unsignedint; {used to identify register params for CSEs etc}
            regid: regrange; {register assigned for a register param}

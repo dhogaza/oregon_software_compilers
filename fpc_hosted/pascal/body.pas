@@ -3097,7 +3097,6 @@ procedure regparams(initial: boolean {true if this is the first call});
   var
     p: nameptr; {for walking params}
     f: formptr; {for processing conformant arrays}
-    lastparam: nameptr; {pointer to last parameter}
 
 begin {regparams}
 { DRB 2023 function return value might be passed as a regparam ptr
@@ -4531,7 +4530,7 @@ varkey := regparamkey;
               warn(toomanyargs);
               alreadywarned := true
               end;
-            paramptr := procptr^.lastparam;
+            paramptr := procptr^.paramlist;
             end;
           namekind := paramptr^.namekind;
           nextparam := paramptr^.next;
