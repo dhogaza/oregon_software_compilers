@@ -134,8 +134,8 @@ type
            firstvariant: formptr; {first subvariant defined by case at
                                  level}
            tagfield: nameptr; {name entry of tagfield, 0 if none}
-           firstfield: nameptr; {index of first field in name table}
-           lastfield: nameptr {index of last field in record} );
+           firstfield: nameptr; {points to first field in name table}
+           lastfield: nameptr {points to last field in record} );
         variantlabs:
           (nextvarlab: formptr; {points to next label for this variant}
            varlabtype: formptr; {type of variant label}
@@ -164,7 +164,7 @@ type
 
   operand =
     record {describes expression operand}
-      typeindex: formptr; {type of this operand}
+      typeptr: formptr; {type of this operand}
       oprndlen: addressrange; {length of operand in units}
       value_range: operand_range; {range of values for the operand}
       extended: boolean; {set if thiy is an extended range}
@@ -187,7 +187,7 @@ type
                                         unit}
       case namekind: nametype of
         typename, undeftypename:
-          (typeindex: formptr; {points to defined type}
+          (typeptr: formptr; {points to defined type}
            refdefined: boolean {true if defined by ref function} );
         constname:
           (consttype: formptr; {type for this constant}
@@ -209,7 +209,7 @@ type
            allocated: boolean; {set true when memory allocated}
            varalloc: allockind; {kind of allocation made}
            refparam: boolean; {if pass by reference}
-           paramlink: nameptr; {for walking parameters}
+           next: nameptr; {for walking parameters and record fields}
            paramlist: nameptr; {head of proc/procparam parameter list}
            lastparam: nameptr; {tail of proc/procparam parameter list}
            offset: unsignedint; {address of item within block}
@@ -366,10 +366,10 @@ var
   display: array [levelindex] of displayentry; {compile time display}
 
   {the following are entries for standard types}
-  intindex, shortintindex, longintindex, realindex, doubleindex, chartypeindex,
-  boolindex, noneindex, nilindex, textindex, subrangeindex, charptrindex: formptr;
+  intptr, shortintptr, longintptr, realptr, doubleptr, chartypeptr,
+  boolptr, noneptr, nilptr, textptr, subrangeptr, charptrptr: formptr;
 
-  chartypenameindex, inputindex, outputindex: nameptr; 
+  chartypenameptr, inputptr, outputptr: nameptr; 
 
   nullboundptr: nameptr; {undefined boundid}
 
@@ -436,7 +436,7 @@ var
   forstack: array [forstackindex] of
       record
         containedgoto: boolean; {true says for loop contained goto statement}
-        forindex: nameptr; {controlled vars for for loops}
+        forvarptr: nameptr; {controlled vars for for loops}
         forrange: range;
       end;
 

@@ -132,10 +132,10 @@ procedure enterform(newtyp: types; {type for this form}
 }
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: nameptr {resulting name index} );
+                        var wherefound: nameptr {resulting name} );
 
 { Search the name table for the current token identifier in scope
-  "id".  If found, the name index will be placed in "wherefound".  If not
+  "id".  If found, the name ptr will be placed in "wherefound".  If not
   found, zero will be returned. If the identifier found proves to be
   a constant or type identifier we will update "lastoccurrence" within
   the name table entry to allow enforcement of scope restrictions.
@@ -181,7 +181,7 @@ procedure searchvariants(var currentrecord: formptr; {record to search}
 { Utilities for use with types}
 
 
-procedure stripsubrange(var objectindex: formptr {form to be stripped} );
+procedure stripsubrange(var objectptr: formptr {form to be stripped} );
 
 { Convert a subrange type to the base type for use in an expression.
 }
@@ -621,10 +621,10 @@ procedure enterform(newtyp: types; {type for this form}
 
 
 procedure searchsection(scope: scoperange; {scope id for search}
-                        var wherefound: nameptr {resulting name index} );
+                        var wherefound: nameptr {resulting name} );
 
 { Search the name table for the current token identifier in scope
-  "id".  If found, the name index will be placed in "wherefound".  If not
+  "id".  If found, the name ptr will be placed in "wherefound".  If not
   found, zero will be returned. If the identifier found proves to be
   a constant or type identifier we will update "lastoccurrence" within
   the name table entry to allow enforcement of scope restrictions.
@@ -754,14 +754,14 @@ procedure searchvariants(var currentrecord: formptr; {record to search}
 
 { Utilities for use with types}
 
-procedure stripsubrange(var objectindex: formptr {form to be stripped} );
+procedure stripsubrange(var objectptr: formptr {form to be stripped} );
 
 { Convert a subrange type to the base type for use in an expression.
 }
 
 
   begin {stripsubrange}
-    with objectindex^ do if (typ = subranges) then objectindex := parenttype;
+    with objectptr^ do if (typ = subranges) then objectptr := parenttype;
   end {stripsubrange} ;
 
 function forcealign(size: addressrange; {value to align}
@@ -1354,7 +1354,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 
 
   procedure initcdump(var value1: operand; {value to initialize}
-                      consttypeindx: formptr; {index for this element type}
+                      consttypeptr: formptr; {index for this element type}
                       consttype: formptr {type of this element} );
 
 { Initialize the value of the constant and set up the constant buffer
@@ -1374,7 +1374,7 @@ procedure conststructure(form: formptr; {form found for this constant}
       baseloc := 0;
       with value1 do
         begin
-        typeindex := consttypeindx;
+        typeptr := consttypeptr;
         oprndlen := sizeof(consttype, false);
         operandkind := constoperand;
         end;
@@ -1478,8 +1478,8 @@ procedure conststructure(form: formptr; {form found for this constant}
         begin {getconstant}
           constant(follow, false, value1);
           with value1, cvalue do
-            if (representation = ints) and (elttype <> noneindex) and
-               compatible(typeindex, elttype) then
+            if (representation = ints) and (elttype <> noneptr) and
+               compatible(typeptr, elttype) then
               begin
               if extended and not elttype^.extendedrange or (intvalue < 0) and
                  negated and elttype^.extendedrange then
@@ -1506,9 +1506,9 @@ procedure conststructure(form: formptr; {form found for this constant}
           with tindex^ do
             if namekind = typename then
               begin
-              if not compatible(typeindex, elttype) then warn(typesincomp);
+              if not compatible(typeptr, elttype) then warn(typesincomp);
               gettoken;
-              innercstruct(eltloc, typeindex, packing);
+              innercstruct(eltloc, typeptr, packing);
               written := true;
               end
             else getconstant(follow, elttype, value1);
@@ -1518,7 +1518,7 @@ procedure conststructure(form: formptr; {form found for this constant}
           if not (elttype^.typ in [arrays, fields, none]) then
             begin
             warn(badconsterr);
-            value1.typeindex := noneindex;
+            value1.typeptr := noneptr;
             value1.cvalue.representation := ints;
             end;
           innercstruct(eltloc, elttype, packing);
@@ -1527,9 +1527,9 @@ procedure conststructure(form: formptr; {form found for this constant}
         else getconstant(follow, elttype, value1);
         if not written then
           begin
-          if not (eltstring and ((value1.typeindex^.typ = chars) or
-             (value1.typeindex^.typ = arrays) and (value1.typeindex^.stringtype)) or
-             compatible(elttype, value1.typeindex)) then
+          if not (eltstring and ((value1.typeptr^.typ = chars) or
+             (value1.typeptr^.typ = arrays) and (value1.typeptr^.stringtype)) or
+             compatible(elttype, value1.typeptr)) then
             warnbefore(typesincomp);
           if (value1.cvalue.representation in [arrays, fields]) and
              (value1.cvalue.len <= hostintsize * hostfileunits) and
@@ -1584,7 +1584,7 @@ procedure conststructure(form: formptr; {form found for this constant}
       begin {constelement}
         whichbuf := curstringbuf;
         constvalue(eltloc, elttype, eltstring, packing, temp, written);
-        if not written and (temp.typeindex <> noneindex) then
+        if not written and (temp.typeptr <> noneptr) then
           putvalue(eltloc, eltstring, whichbuf, packing, eltsize, temp);
       end {constelement} ;
 
@@ -1652,19 +1652,19 @@ procedure conststructure(form: formptr; {form found for this constant}
 
         begin {constfield}
           if finished then
-            constelement(eltloc, noneindex, unitsize, false, false)
+            constelement(eltloc, noneptr, unitsize, false, false)
           else if currentfield <> nil then
             begin
             constelement(currentfield^.offset + eltloc, currentfield^.vartype, sizeof(currentfield^.vartype,
                          form^.packedflag), currentfield^.vartype^.typ = strings,
                          form^.packedflag);
-            currentfield := currentfield^.paramlink;
+            currentfield := currentfield^.next;
             end
           else if form^.firstvariant = nil then
             begin
             finished := true;
             warnbefore(badconsterr);
-            constelement(curloc, noneindex, unitsize, false, false);
+            constelement(curloc, noneptr, unitsize, false, false);
             end
           else
             begin
@@ -1677,8 +1677,8 @@ procedure conststructure(form: formptr; {form found for this constant}
             else if form^.firstvariant <> nil then
               if form^.firstlabel <> nil then
                 elttype := form^.firstlabel^.varlabtype
-              else elttype := noneindex
-            else elttype := noneindex;
+              else elttype := noneptr
+            else elttype := noneptr;
             constvalue(tagoffset + eltloc, elttype, false, form^.packedflag, temp, written);
             if form^.tagfield <> nil then
               putvalue(tagoffset + eltloc, false, false, form^.packedflag,
@@ -1713,13 +1713,13 @@ procedure conststructure(form: formptr; {form found for this constant}
 
       begin {badconst}
         warnbefore(badconsterr);
-        constelement(curloc, noneindex, unitsize, false, false);
+        constelement(curloc, noneptr, unitsize, false, false);
         while token in [lpar, comma] + begconstset do
           begin
           verifytoken(comma, nocommaerr);
-          constelement(curloc, noneindex, unitsize, false, false);
+          constelement(curloc, noneptr, unitsize, false, false);
           end;
-        value1.typeindex := noneindex;
+        value1.typeptr := noneptr;
         value1.cvalue.representation := ints;
       end {badconst} ;
 
@@ -1759,7 +1759,7 @@ procedure conststructure(form: formptr; {form found for this constant}
       else
         begin
         warnbefore(typenotallowed);
-        value1.typeindex := noneindex;
+        value1.typeptr := noneptr;
         value1.cvalue.representation := ints;
         end;
     end {innercstruct} ;
@@ -1787,7 +1787,7 @@ procedure conststructure(form: formptr; {form found for this constant}
     {init the descriptor}
     with value1, cvalue do
       begin
-      typeindex := noneindex;
+      typeptr := noneptr;
       operandkind := constoperand;
       representation := ints; {the most common case}
       negated := false;
@@ -1817,13 +1817,13 @@ procedure conststructure(form: formptr; {form found for this constant}
           with t^ do
             if namekind = constname then
               begin
-              value1.typeindex := consttype;
+              value1.typeptr := consttype;
               value1.oprndlen := sizeof(consttype, false);
               value1.cvalue := constvalue;
               gettoken;
               end
             else if (namekind = typename) then
-              conststructure(t^.typeindex, value1)
+              conststructure(t^.typeptr, value1)
             else
               begin
               warn(badconsterr);
@@ -1836,28 +1836,28 @@ procedure conststructure(form: formptr; {form found for this constant}
           case token of
             intconst:
               begin
-              typeindex := intindex;
+              typeptr := intptr;
               intvalue := thistoken.intvalue;
               negated := false; {is default}
               oprndlen := targetintsize;
               end;
             realconst:
               begin
-              typeindex := realindex;
+              typeptr := realptr;
               representation := reals;
               realvalue.realbuffer := thistoken.realvalue;
               oprndlen := targetrealsize;
               end;
             dblrealconst:
               begin
-              typeindex := doubleindex;
+              typeptr := doubleptr;
               representation := doubles;
               realvalue.realbuffer := thistoken.realvalue;
               oprndlen := doublesize;
               end;
             charconst:
               begin
-              typeindex := chartypeindex;
+              typeptr := chartypeptr;
               intvalue := thistoken.intvalue;
               negated := false; {is default!}
               oprndlen := charsize;
@@ -1880,18 +1880,18 @@ procedure conststructure(form: formptr; {form found for this constant}
                 begin
                 size := targetintsize;
                 align := intalign;
-                parenttype := intindex;
+                parenttype := intptr;
                 parentform := ints;
                 lowerord := 1;
                 upperord := len
                 end;
-              enterform(arrays, typeindex);
-              with typeindex^ do
+              enterform(arrays, typeptr);
+              with typeptr^ do
                 begin
                 packedflag := true;
                 bitaddress := true;
                 containsfile := false;
-                elementtype := chartypeindex;
+                elementtype := chartypeptr;
                 stringtype := true;
                 arraymembers := len;
                 indextype := t1;
@@ -1908,10 +1908,10 @@ procedure conststructure(form: formptr; {form found for this constant}
           gettoken;
           end;
       with value1, cvalue do
-        if sign and (typeindex <> realindex) and (typeindex <> intindex) then
+        if sign and (typeptr <> realptr) and (typeptr <> intptr) then
           warn(badconsterr)
         else if negate then
-          if typeindex = realindex then
+          if typeptr = realptr then
             realvalue.realbuffer := negaterealconst(realvalue.realbuffer)
           else {non real}
             begin
@@ -1947,7 +1947,7 @@ function identical(left, right: formptr {types to compare} ): boolean;
 }
 
   begin {identical}
-    identical := (left = right) or (left = noneindex) or (right = noneindex);
+    identical := (left = right) or (left = noneptr) or (right = noneptr);
   end {identical} ;
 
 
@@ -1981,21 +1981,21 @@ function compatible(left, right: formptr {types to compare} ): boolean;
                           ((left^.packedflag = right^.packedflag) or
                           left^.constructedset or right^.constructedset);
           ptrs:
-            if (left = nilindex) or (right = nilindex) then
+            if (left = nilptr) or (right = nilptr) then
               compatible := true
             else
               begin
               c := (switchcounters[standard] <= 0) and
-                   (left^.ptrtypename^.typeindex = right^.ptrtypename^.typeindex);
+                   (left^.ptrtypename^.typeptr = right^.ptrtypename^.typeptr);
               if not c then
                 begin {Allow compatibility between pointer types and pointers
                        created with the address operator if the base types are
                        the same. Also forstall error messages if either pointer
                        base type is undef. }
-                c := (left^.ptrtypename^.typeindex = noneindex) or
-                     (right^.ptrtypename^.typeindex = noneindex);
+                c := (left^.ptrtypename^.typeptr = noneptr) or
+                     (right^.ptrtypename^.typeptr = noneptr);
                 if right^.ptrtypename^.refdefined or left^.ptrtypename^.refdefined then
-                  c := c or compatible(right^.ptrtypename^.typeindex, left^.ptrtypename^.typeindex);
+                  c := c or compatible(right^.ptrtypename^.typeptr, left^.ptrtypename^.typeptr);
                 end;
               compatible := c;
               end;

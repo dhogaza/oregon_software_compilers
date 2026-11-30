@@ -95,7 +95,7 @@ procedure enterblock(level: levelindex; {lex level of block}
   end {enterblock} ;
 
 
-function create_type(typeindex:nameptr) : unsignedword; forward;
+function create_type(typeptr:nameptr) : unsignedword; forward;
 
 
 procedure exitblock(level: levelindex {level of block being exited} );
@@ -265,7 +265,7 @@ procedure listundeftypes;
           with tableref^ do
             if namekind = undeftypename then
               begin
-              if (typeindex = noneindex) then
+              if (typeptr = noneptr) then
                 warnat(typeundef, line, column);
               namekind := typename;
               end;
@@ -493,10 +493,10 @@ procedure enterident(scope: integer; {scope id for entry}
       where^.nextname := keymap[key];
       where^.namescope := scope;
       where^.namekind := noname;
-      where^.typeindex := noneindex;
+      where^.typeptr := noneptr;
       where^.refdefined := false; {!!!}
       where^.lastoccurrence := lastscopemark;
-      where^.vartype := noneindex;
+      where^.vartype := noneptr;
       where^.sparelink := 0; { pdb kludge, see dumpname }
       where^.varalloc := normalalloc; { initialization needed for $multidef }
       where^.allocated := false;
@@ -576,8 +576,8 @@ procedure programheading;
         else
           begin
           if identindex^.programdecl then warn(duplicateident)
-          else if identindex = inputindex then inputdeclared := true
-          else if identindex = outputindex then outputdeclared := true
+          else if identindex = inputptr then inputdeclared := true
+          else if identindex = outputptr then outputdeclared := true
           else warn(compilerwritererr);
           gettoken;
           end;
@@ -626,7 +626,7 @@ function getdbgsymbol(i: nameptr):p_symbolindex;
   end   {getdbgsymbol};
 
 
-function create_type(typeindex: nameptr) : unsignedword;
+function create_type(typeptr: nameptr) : unsignedword;
 
 { Creates an ODB symbol table entry for the given type.  Some
   special ones are simply defined (by create_simpleform) by
@@ -684,7 +684,7 @@ procedure onevar(id: integer; {Scope in which to enter ident}
       univparam := false;
       refparam := false;
       vartab_state := new_entry;
-      paramlink := nil;
+      next := nil;
       modified := false;
 
       if sharedvar and (token in [definesym, usesym, originsym]) then
@@ -736,7 +736,7 @@ procedure onevar(id: integer; {Scope in which to enter ident}
             alias_needed := true;
 
             with assignedaddress, cvalue do
-              if typeindex = chartypeindex then
+              if typeptr = chartypeptr then
                 begin
                 if not scanalys then seekstringfile(consttablelimit);
                 putbyte(intvalue);
@@ -999,9 +999,9 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
 
   The case where a variable may already exist (due to previous naming
   as a program parameter) complicates things.  The variable list is
-  linked upon "paramlink", in a special way (the next item in
-  the list equals "paramlink + 1").  It is done this way due to
-  the fact that "paramlink" is being overloaded, as it is really
+  linked upon "next", in a special way (the next item in
+  the list equals "next + 1").  It is done this way due to
+  the fact that "next" is being overloaded, as it is really
   intended to link parameter lists, skipping over nested procedure
   parameters.
 }
@@ -1020,9 +1020,9 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
     {add this parameter to the list of params}
 
     begin {addparam}
-      varptr^.paramlink := nil;
+      varptr^.next := nil;
       if first = nil then first := varptr
-      else last^.paramlink := varptr;
+      else last^.next := varptr;
       last := varptr;
     end {addparam};
 
@@ -1056,7 +1056,7 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
         addvar(p1);
         end;
 
-      f := noneindex;
+      f := noneptr;
       verifytoken(colon, nocolonerr);
       gettyp(follow + startset, f);
 
@@ -1066,7 +1066,7 @@ procedure variablelist(var first, last: nameptr; {list of names we've parsed}
       repeat
         getallocdata(f, varkind, packedresult, size, typelen, a, align);
         alloconevar(p, f, varkind, size, a, typelen, packedresult);
-        p := p^.paramlink;
+        p := p^.next;
       until p = nil;
 
       {must end on semicolon or in f1 for no error}
@@ -1151,7 +1151,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
 
     begin {simpletyp}
-      resulttype := noneindex;
+      resulttype := noneptr;
       if packflag then warn(cantpack);
       if token = lpar then
         begin {enumeration type, parse constants}
@@ -1182,7 +1182,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           begin
           search(t);
           if (t = nil) or (t^.namekind = undeftypename) and
-             (t^.typeindex = noneindex) or (t^.namekind = noname) then
+             (t^.typeptr = noneptr) or (t^.namekind = noname) then
             begin {undefined, assume was meant to be type id.}
             warn(undefidenterr);
             subrange := false;
@@ -1190,7 +1190,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
             end
           else if t^.namekind in [undeftypename, typename] then
             begin
-            resulttype := t^.typeindex;
+            resulttype := t^.typeptr;
             subrange := false;
             gettoken
             end
@@ -1201,10 +1201,10 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           verifytoken(dotdot, nodotdoterr);
           constant(follow, true, uppervalue);
           extended := uppervalue.extended;
-          if (lowervalue.typeindex <> noneindex) and
-             (uppervalue.typeindex <> noneindex) and
-             ((lowervalue.typeindex <> uppervalue.typeindex) or
-             not (lowervalue.typeindex^.typ in [ints, chars, bools, scalars]) or
+          if (lowervalue.typeptr <> noneptr) and
+             (uppervalue.typeptr <> noneptr) and
+             ((lowervalue.typeptr <> uppervalue.typeptr) or
+             not (lowervalue.typeptr^.typ in [ints, chars, bools, scalars]) or
              (extended and
              ((switchcounters[standard] > 0) or lowervalue.cvalue.negated or
              ((lowervalue.cvalue.intvalue < 0) and
@@ -1221,7 +1221,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
               begin
               lowerord := lowervalue.cvalue.intvalue;
               upperord := uppervalue.cvalue.intvalue;
-              parentform := lowervalue.typeindex^.typ;
+              parentform := lowervalue.typeptr^.typ;
 
 { The next section is parameterized to set the allocation size for
   variables, depending on the target machine.
@@ -1241,7 +1241,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                     else size := simplesize(upperord);
                   if size = defaulttargetintsize - 1 then
                     size := defaulttargetintsize;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   if (switchcounters[pdp11data] > 0) and (parenttype^.size > 1) then
                     align := pdpalign
                   else align := min(intalign, size);
@@ -1271,7 +1271,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                                                abs(upperord)) * 2)
                     else size := simplesize(upperord);
                   align := size;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   { the strategy here is to allocate 2 bytes if
                     it is a subrange of a parenttype which is going
                     to be 4 bytes.
@@ -1292,7 +1292,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                                                abs(upperord)) * 2)
                     else size := simplesize(upperord);
                   align := size;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   { the strategy here is to allocate 1 or 2 bytes if
                     it is subrange of a parenttype which is going
                     to be 4 bytes.
@@ -1323,7 +1323,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                                                abs(upperord)) * 2)
                     else size := simplesize(upperord);
                   align := size;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   { the strategy here is to allocate 2 bytes if
                     it is subrange of a parenttype which is going
                     to be 4 bytes but to align 2 bytes on 2 byte bounds and
@@ -1346,7 +1346,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                                                abs(upperord)) * 2)
                     else size := simplesize(upperord);
                   align := size;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   { the strategy here is to allocate 2 bytes if
                     it is subrange of a parenttype which is going
                     to be 4 bytes but to align 2 bytes on 2 byte bounds and
@@ -1372,7 +1372,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
                                                abs(upperord)) * 2)
                     else size := simplesize(upperord);
                   align := size;
-                  parenttype := lowervalue.typeindex;
+                  parenttype := lowervalue.typeptr;
                   { the strategy here is to allocate 2 bytes if
                     it is subrange of a parenttype which is going
                     to be 4 bytes but to align 2 bytes on 2 byte bounds and
@@ -1444,19 +1444,19 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           if (t = nil) or
              not (t^.namekind in [undeftypename, noname, typename]) then
             begin
-            newtype := noneindex;
+            newtype := noneptr;
             if t <> nil then
               if (t^.lastoccurrence = display[level].scope) then
                 warn(notypenameerr);
             end
-          else newtype := t^.typeindex;
+          else newtype := t^.typeptr;
           if (t = nil) or (lev < level) and
              (t^.lastoccurrence < display[level].scope) then
             begin
             enterlocalident(t, noname);
             enterundef(t);
             t^.namekind := undeftypename;
-            t^.typeindex := newtype;
+            t^.typeptr := newtype;
             end
           else gettoken;
           resulttype^.ptrtypename := t
@@ -1507,7 +1507,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         if not (newindextype^.typ in [none, chars, bools, scalars, subranges]) then
           begin
           warnbefore(badindex);
-          newindextype := noneindex;
+          newindextype := noneptr;
           end;
         t := upper(newindextype) - lower(newindextype) + 1;
         if t > maxaddr then warnbefore(toomanyelements);
@@ -1820,12 +1820,12 @@ procedure gettyp(follow: tokenset; {legal following symbols}
             packedflag := packflag;
             bitaddress := packflag;
             nextvarlab := latestlabel;
-            varlabtype := labelval.typeindex;
+            varlabtype := labelval.typeptr;
             varlabvalue := labelval.cvalue.intvalue;
             end;
 
           latestlabel := t;
-          if (casetype <> noneindex) and (labelval.typeindex <> casetype) then
+          if (casetype <> noneptr) and (labelval.typeptr <> casetype) then
             warnbefore(badcaselab);
 
         end {onelabel} ;
@@ -1866,7 +1866,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
               tagfield := t; { tagfield is in a packed record }
               gettoken;
               end;
-            casetype := noneindex;
+            casetype := noneptr;
             if token in
                [uparrow..stringsym, nilsym, intconst..stringconst, plus,
                minus, lpar] then
@@ -1972,11 +1972,11 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         end
       else verifytoken(lbrack, nolbrackerr);
       constant(follow + [rbrack], true, value);
-      if (value.typeindex <> intindex) or (value.cvalue.intvalue <= 0) or
+      if (value.typeptr <> intptr) or (value.cvalue.intvalue <= 0) or
          (value.cvalue.intvalue > 255) then
         begin
         warnbefore(badstringindex);
-        resulttype := noneindex;
+        resulttype := noneptr;
         end
       else
         begin
@@ -1985,7 +1985,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           begin
           size := targetintsize;
           align := intalign;
-          parenttype := intindex;
+          parenttype := intptr;
           parentform := ints;
           lowerord := 0;
           upperord := value.cvalue.intvalue;
@@ -1996,7 +1996,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           packedflag := true;
           bitaddress := true;
           containsfile := false;
-          elementtype := chartypeindex;
+          elementtype := chartypeptr;
           stringtype := false;
           arraymembers := value.cvalue.intvalue + 1 + ord(nullterminatedstrings);
           indextype := t;
@@ -2158,9 +2158,9 @@ procedure constantdefinition;
       with t^ do
         begin
         namekind := constname;
-        consttype := newvalue.typeindex;
+        consttype := newvalue.typeptr;
         constvalue := newvalue.cvalue;
-        if consttype = nilindex then warnnonstandard(badconsterr);
+        if consttype = nilptr then warnnonstandard(badconsterr);
         end;
       verifytoken(semicolon, nosemiheaderr);
       verify1(constfollowset + neverskipset, baddeclerr);
@@ -2202,7 +2202,7 @@ procedure typedefinition;
       with t^ do
         begin
         namekind := typename;
-        typeindex := f;
+        typeptr := f;
         refdefined := false;
         end;
       verifytoken(semicolon, nosemiheaderr);
@@ -2274,7 +2274,7 @@ procedure changeparamids(firstparam: nameptr; {entry of first parameter}
           if f^.highbound <> nullboundptr then changeoneparamid(f^.highbound);
           f := f^.elementtype;
         until f^.typ <> conformantarrays;
-      p := p^.paramlink;
+      p := p^.next;
       end;
   end {changeparamids} ;
 
@@ -2291,7 +2291,7 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
   If we are parsing a function, and it is not a forward body for
   a previously defined function, this routine gets the result type.
 
-  A procedure or forward function will have type "noneindex".
+  A procedure or forward function will have type "noneptr".
 
   If the type is not legal for a function, an error will be emitted.
 }
@@ -2301,7 +2301,7 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
     i: levelindex; {for stepping through levels looking for it}
 
   begin {getfunctiontype}
-    returntype := noneindex;
+    returntype := noneptr;
     if (functiondefinition and not forwardbody) or (token = colon) then
       begin
       if not functiondefinition then warn(badcolonerr)
@@ -2314,7 +2314,7 @@ procedure getfunctiontype(functiondefinition: boolean; {in func def}
           i := i - 1;
           searchsection(display[i].blockscope, t);
         until (i = 0) or (t <> nil);
-        if t^.namekind = typename then returntype := t^.typeindex
+        if t^.namekind = typename then returntype := t^.typeptr
         else warn(notypenameerr);
         gettoken;
         end
@@ -2375,9 +2375,9 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
     {add this parameter to the list of params}
 
     begin {addparam}
-      param^.paramlink := nil;
+      param^.next := nil;
       if first = nil then first := param
-      else last^.paramlink := param;
+      else last^.next := param;
       last := param;
     end {addparam};
 
@@ -2428,7 +2428,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
         {DRB need to sort this out in allocparam}
         routineindex^.lastinsection := true;
         routineindex^.length := procparamsize;
-        routineindex^.paramlink := nil;
+        routineindex^.next := nil;
         routineindex^.paramlist := firstparam;
         routineindex^.lastparam := lastparam;
         intleveldummy := routinekind = funcparam;
@@ -2505,7 +2505,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
         if not (thisindextype^.typ in [none, chars, bools, scalars, subranges, ints]) then
           begin
           warn(badindex);
-          thisindextype := noneindex;
+          thisindextype := noneptr;
           end;
 
         if token = rpar then
@@ -2617,7 +2617,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
           addparam(p1);
           end;
 
-        paramtype := noneindex;
+        paramtype := noneptr;
 
         verifytoken(colon, nocolonerr);
 
@@ -2643,7 +2643,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
             begin
             warn(notypenameerr);
             gettoken;
-            paramtype := noneindex;
+            paramtype := noneptr;
             end
           else gettyp(nextparamhdr + [semicolon, rpar], paramtype);
           end
@@ -2657,14 +2657,14 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
                        align);
           alloconeparam(p, paramtype, paramkind, paramsize, blocksize, regparams, a, typelen);
           p^.univparam := p^.univparam or univflag;;
-          p := p^.paramlink;
+          p := p^.next;
         until p = nil;
 
         if paramkind in [constconfparam, varconfparam, confparam] then
           allocboundids(paramtype);
 
         last^.lastinsection := true;
-        last^.paramlink := nil;
+        last^.next := nil;
         if token = semicolon then gettoken
         else
           verify(nextparamhdr, follow + begtypset + [comma, colon, semicolon],
@@ -2961,7 +2961,7 @@ procedure procdefinition;
         while directiveindex <> nil do
           begin
           directiveindex^.modified := directiveindex^.parammodified;
-          directiveindex := directiveindex^.paramlink;
+          directiveindex := directiveindex^.next;
           end;
         end;
       end;
@@ -3193,7 +3193,7 @@ procedure initanalys;
             if i > highestkey then highestkey := i;
             end;
         case n of
-          typename: typeindex := f;
+          typename: typeptr := f;
           varname, boundid:
             begin
             offset := display[level].blocksize;
@@ -3460,8 +3460,8 @@ procedure initanalys;
         nextname := nil;
         charindex := 1;
         charlen := 0;
-        paramlink := nil;
-        vartype := noneindex;
+        next := nil;
+        vartype := noneptr;
         length := 0;
         dbgsymbol := 0;
         end;
@@ -3474,31 +3474,31 @@ procedure initanalys;
 
       {define 'integer'}
       enterform(ints, f);
-      intindex := f;
+      intptr := f;
       with f^ do
         begin
         size := targetintsize;
         align := intalign;
         end;
-      enterstandardid(integerid, typename, targetintsize, intindex);
+      enterstandardid(integerid, typename, targetintsize, intptr);
 
       {DRB no uint64 for the moment or maybe ever}
       if targetmachine = aarch64 then
         begin
         {define 'int64'}
         enterform(ints, f);
-        longintindex := f;
+        longintptr := f;
         with f^ do
           begin
           size := longtargetintsize;
           align := longintalign;
           end;
-        enterstandardid(int64id, typename, longtargetintsize, longintindex);
+        enterstandardid(int64id, typename, longtargetintsize, longintptr);
         end;
 
       {define 'shortint' subrange}
       enterform(subranges, f);
-      shortintindex := f;
+      shortintptr := f;
       with f^ do
         begin
         size := shorttargetintsize;
@@ -3506,13 +3506,13 @@ procedure initanalys;
         lowerord := shortminint;
         upperord := shortmaxint;
         parentform := ints;
-        parenttype := intindex;
+        parenttype := intptr;
         end;
-      enterstandardid(shortintid, typename, shorttargetintsize, shortintindex);
+      enterstandardid(shortintid, typename, shorttargetintsize, shortintptr);
 
       {define dummy subrange for set building operations}
       enterform(subranges, f);
-      subrangeindex := f;
+      subrangeptr := f;
       with f^ do
         begin
         size := targetintsize;
@@ -3520,91 +3520,91 @@ procedure initanalys;
         lowerord := 0;
         upperord := maxsetord;
         parentform := ints;
-        parenttype := intindex;
+        parenttype := intptr;
         parentform := ints;
         end;
 
       {define 'real'}
       enterform(reals, f);
-      realindex := f;
+      realptr := f;
       with f^ do
         begin
         size := targetrealsize;
         align := realalign;
         end;
-      enterstandardid(realid, typename, targetrealsize, realindex);
+      enterstandardid(realid, typename, targetrealsize, realptr);
 
       {define 'double'}
       enterform(doubles, f);
-      doubleindex := f;
+      doubleptr := f;
       with f^ do
         begin
         size := doublesize;
         align := realalign;
         end;
 
-      if switcheverplus[doublereals] then doubleindex := realindex;
+      if switcheverplus[doublereals] then doubleptr := realptr;
 
-      enterstandardid(doubleid, typename, doublesize, doubleindex);
+      enterstandardid(doubleid, typename, doublesize, doubleptr);
 
       {define 'char'}
       enterform(chars, f);
-      chartypeindex := f;
+      chartypeptr := f;
       with f^ do
         begin
         size := charsize;
         align := charalign;
         end;
-      enterstandardid(charid, typename, charsize, chartypeindex);
-      chartypenameindex := namelist;
+      enterstandardid(charid, typename, charsize, chartypeptr);
+      chartypenameptr := namelist;
 
       {define 'boolean'}
       enterform(bools, f);
-      boolindex := f;
+      boolptr := f;
       with f^ do
         begin
         size := scalarsize;
         align := scalaralign;
         end;
-      enterstandardid(booleanid, typename, scalarsize, boolindex);
+      enterstandardid(booleanid, typename, scalarsize, boolptr);
 
       {define 'text'}
       enterform(files, f);
-      textindex := f;
+      textptr := f;
       with f^ do
         begin
         containsfile := true;
-        filebasetype := chartypeindex;
+        filebasetype := chartypeptr;
         size := ptrsize;
         align := ptralign;
         filekey := maxint;
         end;
-      enterstandardid(textid, typename, ptrsize, textindex);
+      enterstandardid(textid, typename, ptrsize, textptr);
 {***add this***}
 
       {define 'maxint'}
-      enterstandardid(maxintid, constname, 0, intindex);
+      enterstandardid(maxintid, constname, 0, intptr);
       enterdebuggerid('maxint   ', 6);
       namelist^.constvalue.representation := ints;
       namelist^.constvalue.intvalue := targetmaxint;
       namelist^.constvalue.negated := false;
 
       {define 'minint'}
-      enterstandardid(minintid, constname, 0, intindex);
+      enterstandardid(minintid, constname, 0, intptr);
       enterdebuggerid('minint   ', 6);
       namelist^.constvalue.representation := ints;
       namelist^.constvalue.intvalue := targetminint;
       namelist^.constvalue.negated := true;
 
       {define 'true'}
-      enterstandardid(trueid, constname, 0, boolindex);
+      enterstandardid(trueid, constname, 0, boolptr);
       enterdebuggerid('true     ', 4);
       namelist^.constvalue.representation := ints;
       namelist^.constvalue.intvalue := ord(true);
       namelist^.constvalue.negated := false;
 
       {define 'false'}
-      enterstandardid(falseid, constname, 0, boolindex);
+      enterstandardid(falseid, constname, 0, boolptr);
       enterdebuggerid('false    ', 5);
       namelist^.constvalue.representation := ints;
       namelist^.constvalue.intvalue := ord(false);
@@ -3835,17 +3835,17 @@ procedure initanalys;
 
       {define ^char for nonstandard cstring function}
       enterform(ptrs, f);
-      charptrindex := f;
+      charptrptr := f;
       with f^ do
         begin
-        ptrtypename := chartypenameindex;
+        ptrtypename := chartypenameptr;
         size := ptrsize;
         align := ptralign;
         end;
 
-      {define noneindex for undef typenames}
+      {define noneptr for undef typenames}
       enterform(none, f);
-      noneindex := f;
+      noneptr := f;
       with f^ do
         begin
         dbgsymbol := 0;
@@ -3853,9 +3853,9 @@ procedure initanalys;
         align := unitsize;
         end;
 
-      {define nilindex}
+      {define nilptr}
       enterform(ptrs, f);
-      nilindex := f;
+      nilptr := f;
       with f^ do
         begin
         ptrtypename := nil;
@@ -3877,7 +3877,7 @@ procedure initanalys;
         end
       else nilvalue.cvalue.ptrvalue := niladdressvalue;
       nilvalue.oprndlen := ptrsize;
-      nilvalue.typeindex := nilindex;
+      nilvalue.typeptr := nilptr;
 
       {define 'nil' for debugger}
       newname(p);
@@ -3886,7 +3886,7 @@ procedure initanalys;
         namescope:= 0;
         nextname := nil;
         namekind := constname;
-        consttype := nilindex;
+        consttype := nilptr;
         constvalue := nilvalue.cvalue;
         end;
       enterdebuggerid('nil      ', 3);
@@ -3899,21 +3899,21 @@ procedure initanalys;
       level := 1;
 
       {define 'output'}
-      enterstandardid(outputid, varname, ptrsize, textindex);
-      outputindex := namelist;
+      enterstandardid(outputid, varname, ptrsize, textptr);
+      outputptr := namelist;
       outputdeclared := false;
       enterdebuggerid('output   ', 6);
 
       {define 'input'}
       inputoffset := display[level].blocksize;
-      enterstandardid(inputid, varname, ptrsize, textindex);
-      inputindex := namelist;
+      enterstandardid(inputid, varname, ptrsize, textptr);
+      inputptr := namelist;
       enterdebuggerid('input    ', 5);
 
       if targetopsys = unix then
         begin
         {define 'stderror'}
-        enterstandardid(stderrorid, varname, ptrsize, textindex);
+        enterstandardid(stderrorid, varname, ptrsize, textptr);
         enterdebuggerid('stderror ', 8);
         end;
 

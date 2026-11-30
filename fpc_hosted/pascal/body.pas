@@ -670,7 +670,7 @@ procedure genoprnd;
             strings, arrays, fields:
               begin
               {DRB 2026 this is bogus ... }
-              if typeindex^.disposable and (typeindex = formlist) then
+              if typeptr^.disposable and (typeptr = formlist) then
                 lastdebugrecord := lastdebugrecord - 2;
               genop(structop);
               genint(pos);
@@ -815,7 +815,7 @@ procedure pushint(i: integer {value to push} );
     bumpsp;
     with oprndstk[sp] do
       begin
-      typeindex := intindex;
+      typeptr := intptr;
       oprndlen := targetintsize;
       operandkind := constoperand;
       cvalue.representation := ints;
@@ -865,9 +865,9 @@ procedure checkrange(subject: operand; {does this fit?}
       begin
       if believeit then r := optimistic
       else r := pessimistic;
-      l := lower(typeindex);
-      u := upper(typeindex);
-      if typeindex^.extendedrange or r.extended then
+      l := lower(typeptr);
+      u := upper(typeptr);
+      if typeptr^.extendedrange or r.extended then
         begin
         usmin := optimistic.minlimit;
         usmax := optimistic.maxlimit;
@@ -915,7 +915,7 @@ procedure pushconstant(follow: tokenset);
   begin {pushconstant}
     bumpsp;
     constant(follow, true, oprndstk[sp]);
-    newresulttype(oprndstk[sp].typeindex);
+    newresulttype(oprndstk[sp].typeptr);
     with oprndstk[sp], cvalue do
       if representation = ints then
         setconstrange(intvalue, negated, value_range);
@@ -942,7 +942,7 @@ procedure newstringtype(var newtype: formptr; {returns index of new string type}
       begin
       size := targetintsize;
       align := intalign;
-      parenttype := intindex;
+      parenttype := intptr;
       parentform := ints;
       if newform = arrays then lowerord := 1
       else
@@ -959,7 +959,7 @@ procedure newstringtype(var newtype: formptr; {returns index of new string type}
       bitaddress := true;
       containsfile := false;
       disposable := true;
-      elementtype := chartypeindex;
+      elementtype := chartypeptr;
       stringtype := newform = arrays;
       arraymembers := len;
       indextype := t;
@@ -1444,7 +1444,7 @@ procedure foldmod;
         with oprndstk[l] do
           begin
           rangenonneg := value_range.optimistic.minlimit >= 0;
-          rangenonneg := rangenonneg or unsigned(typeindex, oprndlen, false);
+          rangenonneg := rangenonneg or unsigned(typeptr, oprndlen, false);
           end;
         if power2 and rangenonneg then
           begin
@@ -1491,7 +1491,7 @@ procedure foldkwo;
         with oprndstk[l] do
           begin
           rangenonneg := value_range.optimistic.minlimit >= 0;
-          rangenonneg := rangenonneg or unsigned(typeindex, oprndlen, false);
+          rangenonneg := rangenonneg or unsigned(typeptr, oprndlen, false);
           end;
         if power2 and rangenonneg then
           begin
@@ -1554,7 +1554,7 @@ procedure foldfloat;
 
 
   begin {foldfloat}
-    newresulttype(realindex);
+    newresulttype(realptr);
     olen := targetrealsize;
     oprndstk[sp].oprndlen := targetrealsize;
     if not realfolding then foldedunary := false
@@ -1579,7 +1579,7 @@ procedure fold_double_float;
 
 
   begin {fold_double_float}
-    newresulttype(doubleindex);
+    newresulttype(doubleptr);
     olen := doublesize;
     oprndstk[sp].oprndlen := doublesize;
     if not realfolding then foldedunary := false
@@ -1711,16 +1711,16 @@ procedure foldchk(adjustlow: boolean; {adjust lower bound to 0}
     outofbounds: boolean; {can't possibly be in range}
     upperneeded: boolean; {upper limit check needed}
     lowerneeded: boolean; {lower limit check needed}
-    lowerbound: integer; {lower bound of typeindex}
-    upperbound: integer; {upper bound of typeindex}
+    lowerbound: integer; {lower bound of typeptr}
+    upperbound: integer; {upper bound of typeptr}
 
 
   begin {foldchk}
     with oprndstk[sp] do
       begin
-      lowerbound := lower(typeindex);
-      upperbound := upper(typeindex);
-      if typeindex^.typ in [subranges, chars, bools, ints, scalars] then
+      lowerbound := lower(typeptr);
+      upperbound := upper(typeptr);
+      if typeptr^.typ in [subranges, chars, bools, ints, scalars] then
         begin
         checkrange(oprndstk[sp], false, outofbounds, lowerneeded, upperneeded);
         if oconst then
@@ -1830,7 +1830,7 @@ procedure genunary(op: operatortype; {operation to generate}
 
       with oprndstk[sp] do
         begin
-        typeindex := resulttype;
+        typeptr := resulttype;
         value_range := result_range;
         if not foldedunary then
           begin
@@ -2193,7 +2193,7 @@ procedure folddiv;
         with oprndstk[l] do
           begin
           rangenonneg := value_range.optimistic.minlimit >= 0;
-          if power2 and (rangenonneg or unsigned(typeindex, oprndlen, false)) then
+          if power2 and (rangenonneg or unsigned(typeptr, oprndlen, false)) then
             oprndstk[r].cvalue.intvalue := - power2value
           else foldedbinary := false;
           divfolded := foldedbinary;
@@ -2283,7 +2283,7 @@ procedure foldcmp(op: operatortype {operation being folded} );
         begin
         returnint(ord(result), false);
         setconstrange(ord(result), false, result_range);
-        newresulttype(boolindex);
+        newresulttype(boolptr);
         binaryform := bools;
         oprndstk[sp].oprndlen := unitsize;
         end;
@@ -2589,7 +2589,7 @@ procedure genbinary(op: operatortype; {operation to generate}
 
       with oprndstk[sp] do
         begin
-        typeindex := resulttype;
+        typeptr := resulttype;
         value_range := result_range;
         if not foldedbinary then
           begin
@@ -2635,7 +2635,7 @@ procedure genpushbool(b: boolean);
 
   begin {genpushbool}
     pushint(ord(b));
-    oprndstk[sp].typeindex := boolindex;
+    oprndstk[sp].typeptr := boolptr;
     oprndstk[sp].oprndlen := 1;
     genunary(pushvalue, bools);
   end {genpushbool} ;
@@ -2676,11 +2676,11 @@ procedure computeresult(maybestring: boolean {force char to string?});
     bscast: castreal;
 
   begin {computeresult}
-    if sp > 0 then lefttype := oprndstk[sp - 1].typeindex
-    else lefttype := noneindex;
-    if sp >= 0 then righttype := oprndstk[sp].typeindex
-    else righttype := noneindex;
-    newresulttype(noneindex);
+    if sp > 0 then lefttype := oprndstk[sp - 1].typeptr
+    else lefttype := noneptr;
+    if sp >= 0 then righttype := oprndstk[sp].typeptr
+    else righttype := noneptr;
+    newresulttype(noneptr);
     leftform := getform(lefttype);
     leftstringtype := (leftform = arrays) and lefttype^.stringtype;
     leftshortstring := leftstringtype and (lefttype^.arraymembers = 1);
@@ -2692,14 +2692,14 @@ procedure computeresult(maybestring: boolean {force char to string?});
       begin
       newstringtype(resulttype, arrays, 1);
       newresulttype(resulttype);
-      oprndstk[sp].typeindex := resulttype;
+      oprndstk[sp].typeptr := resulttype;
       end
     else if rightshortstring and (leftform = chars) and
             (switchcounters[standard] <= 0) then
       begin
       newstringtype(resulttype, arrays, 1);
       newresulttype(resulttype);
-      oprndstk[sp - 1].typeindex := resulttype;
+      oprndstk[sp - 1].typeptr := resulttype;
       end
     else
       begin
@@ -2745,16 +2745,16 @@ procedure computeresult(maybestring: boolean {force char to string?});
           with oprndstk[sp - 1], cvalue do
             begin
             tival := intvalue;
-            typeindex := realindex;
+            typeptr := realptr;
             representation := reals;
             realvalue.realbinary := tival;
             end;
-        newresulttype(realindex);
+        newresulttype(realptr);
         end
       else if (leftform = reals) and (rightform = ints) then
         begin
         genunary(float, ints);
-        newresulttype(realindex);
+        newresulttype(realptr);
         end
       else if (leftform = ints) and (rightform = doubles) then
         begin
@@ -2771,16 +2771,16 @@ procedure computeresult(maybestring: boolean {force char to string?});
           with oprndstk[sp - 1], cvalue do
             begin
             tival := intvalue;
-            typeindex := doubleindex;
+            typeptr := doubleptr;
             representation := doubles;
             realvalue.realbinary := tival;
             end;
-        newresulttype(doubleindex);
+        newresulttype(doubleptr);
         end
       else if (leftform = doubles) and (rightform = ints) then
         begin
         genunary(float_double, ints);
-        newresulttype(doubleindex);
+        newresulttype(doubleptr);
         end
       else if (leftform = reals) and (rightform = doubles) then
         begin
@@ -2799,16 +2799,16 @@ procedure computeresult(maybestring: boolean {force char to string?});
             begin
             bscast.b := realvalue.realbuffer;
             realvalue.realbinary := bscast.s;
-            typeindex := doubleindex;
+            typeptr := doubleptr;
             representation := doubles;
             end;
-        newresulttype(doubleindex);
+        newresulttype(doubleptr);
         end
       else if (leftform = doubles) and (rightform = reals) then
         begin
         oprndstk[sp].oprndlen := doublesize;
         genunary(real_to_dbl, reals);
-        newresulttype(doubleindex);
+        newresulttype(doubleptr);
         end
       else if compatible(lefttype, righttype) then newresulttype(lefttype)
       else warnbefore(typesincomp)
@@ -2833,7 +2833,7 @@ procedure gencheck(op: operatortype; {operator to generate}
       else generate := typ in [bools, chars, scalars];
     if generate then
       begin
-      oprndstk[sp].typeindex := checktype;
+      oprndstk[sp].typeptr := checktype;
       genunary(op, ints);
       end;
   end {gencheck} ;
@@ -2849,12 +2849,12 @@ procedure setshorttargetintsize;
 
 
   begin {setshorttargetintsize}
-    gencheck(rangechkop, shortintindex);
+    gencheck(rangechkop, shortintptr);
     oprndstk[sp].oprndlen := shorttargetintsize;
   end {setshorttargetintsize} ;
 
 
-function checkforstack(varindex: nameptr; {variable to check}
+function checkforstack(varptr: nameptr; {variable to check}
                        var where: forstackindex {for level} ): boolean;
 
 { Check a variable to see if it is being used as the controlled variable
@@ -2869,9 +2869,9 @@ function checkforstack(varindex: nameptr; {variable to check}
 
 
   begin {checkforstack}
-    forstack[0].forindex := varindex;
+    forstack[0].forvarptr := varptr;
     i := forsp;
-    while forstack[i].forindex <> varindex do i := i - 1;
+    while forstack[i].forvarptr <> varptr do i := i - 1;
     where := i;
     checkforstack := (i <> 0);
   end {checkforstack} ;
@@ -2925,7 +2925,7 @@ procedure getlevel(lev: levelindex; {level to reference}
     bumpsp;
     with oprndstk[sp] do
       begin
-      typeindex := intindex;
+      typeptr := intptr;
       oprndlen := ptrsize;
       extended := false;
       operandkind := exproperand;
@@ -3119,7 +3119,7 @@ begin {regparams}
           if f^.highbound <> nullboundptr then oneregparam(f^.highbound);
           f := f^.elementtype;
         until f^.typ <> conformantarrays;
-      p := p^.paramlink;
+      p := p^.next;
       end;
     end;
 end {regparams};
@@ -3152,10 +3152,10 @@ procedure statement(follow: tokenset {legal following symbols} );
 
   procedure variable(variantok: boolean; {true if case selector ok}
                      packedok: boolean; {packed ok in context}
-                     forindexallowed: boolean; {for index ok in context}
+                     forvarallowed: boolean; {for index ok in context}
                      newflag: boolean; {newvarop to travrs}
                      parsing: boolean; {true if parsing a variable}
-                     varindex: nameptr);
+                     varptr: nameptr);
     forward;
 
 { Parse a variable.  See the body for details
@@ -3346,11 +3346,11 @@ procedure statement(follow: tokenset {legal following symbols} );
             else tmaxautoindex := 0;
           otherwise tmaxautoindex := maxautoindex;
           end;
-        indexwanted := noneindex;
-        arrayelement := noneindex;
+        indexwanted := noneptr;
+        arrayelement := noneptr;
         eltsize := 1;
         conformant := resulttype^.typ = conformantarrays;
-        if resulttype <> noneindex then
+        if resulttype <> noneptr then
           with resulttype^ do
             if (typ in [strings, arrays]) or conformant then
               begin
@@ -3376,7 +3376,7 @@ procedure statement(follow: tokenset {legal following symbols} );
         if not compatible(indexwanted, resulttype) then
           warnbefore(indexincomp);
         linearize := false;
-        oprndstk[sp].typeindex := indexwanted;
+        oprndstk[sp].typeptr := indexwanted;
         lowerbound := lower(indexwanted);
         if not conformant and (switchcounters[indexcheck] > 0) then
           genunary(indxchkop, ints)
@@ -3518,7 +3518,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                 else
                   begin
                   warn(undefidenterr);
-                  newresulttype(noneindex);
+                  newresulttype(noneptr);
                   end;
                 end
               else if typ <> none then warnbefore(recordexpected);
@@ -3528,13 +3528,13 @@ procedure statement(follow: tokenset {legal following symbols} );
           end
         else if token = uparrow then
           begin
-          textfile := resulttype = textindex;
+          textfile := resulttype = textptr;
           nowvariant := false;
           with p1^ do
             begin
             if typ = ptrs then
               begin
-              newresulttype(ptrtypename^.typeindex);
+              newresulttype(ptrtypename^.typeptr);
               newoff := ptrkey;
               end
             else if typ = files then
@@ -3545,7 +3545,7 @@ procedure statement(follow: tokenset {legal following symbols} );
             else if typ <> none then
               begin
               warn(ptrexpected);
-              newresulttype(noneindex);
+              newresulttype(noneptr);
               end;
             lastindex(unpacking, constpart, len);
             genop(unsvarop);
@@ -3598,7 +3598,7 @@ procedure statement(follow: tokenset {legal following symbols} );
 }
 
 
-  procedure illegalident(varindex: nameptr {index of illegal identifier} );
+  procedure illegalident(varptr: nameptr {index of illegal identifier} );
 
 { Called when an illegal identifier is found to try to do something sensible
   with the input.  This routine pushes a dummy result to keep the operand
@@ -3617,19 +3617,19 @@ procedure statement(follow: tokenset {legal following symbols} );
 
     begin {illegalident}
       pushint(0);
-      newresulttype(noneindex);
+      newresulttype(noneptr);
       oprndstk[sp].operandkind := varoperand;
-      oprndstk[sp].typeindex := noneindex;
+      oprndstk[sp].typeptr := noneptr;
       oprndstk[sp].cvalue.representation := none;
-      if varindex = nil then warn(undefidenterr)
+      if varptr = nil then warn(undefidenterr)
       else warn(wantvarname);
       gettoken;
       if token in [lbrack, dot, uparrow] then
         selector(true, false, true, false, unpacking, constpart, len, dummy1, dummy1, dummy2,
                  unpacking)
       else if token = lpar then parameterlist(nil);
-      newresulttype(noneindex);
-      oprndstk[sp].typeindex := noneindex;
+      newresulttype(noneptr);
+      oprndstk[sp].typeptr := noneptr;
       oprndstk[sp].cvalue.representation := none;
     end {illegalident} ;
 
@@ -3641,7 +3641,7 @@ procedure statement(follow: tokenset {legal following symbols} );
 
 
     begin {illegalassign}
-      if token = ident then illegalident(varindex)
+      if token = ident then illegalident(varptr)
       else
         begin
         warn(badassign);
@@ -3661,10 +3661,10 @@ procedure statement(follow: tokenset {legal following symbols} );
 
   procedure variable(variantok: boolean; {true if case selector ok}
                      packedok: boolean; {packed ok in context}
-                     forindexallowed: boolean; {for index ok in context}
+                     forvarallowed: boolean; {for index ok in context}
                      newflag: boolean; {newvarop to travrs}
                      parsing: boolean; {true if parsing a variable}
-                     varindex: nameptr);
+                     varptr: nameptr);
 
 { Syntactic routine to parse a variable reference.
 
@@ -3704,16 +3704,16 @@ procedure statement(follow: tokenset {legal following symbols} );
       unpacking := false;
       varlev := lev;
       ownvar := false;
-      with varindex^ do
+      with varptr^ do
         begin
-        if checkforstack(varindex, i) then
+        if checkforstack(varptr, i) then
           begin
-          if not forindexallowed then warn(modifiedfor);
+          if not forvarallowed then warn(modifiedfor);
           newresulttype(vartype);
           bumpsp;
           with oprndstk[sp] do
             begin
-            typeindex := vartype;
+            typeptr := vartype;
             extended := resulttype^.extendedrange;
             oprndlen := length;
             operandkind := varoperand;
@@ -3739,7 +3739,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                                constconfparam, varconfparam, boundid]) and
                  (varalloc in [regparam, realregparam, ptrregparam]) then
                begin
-               if (varlev < level) then forcememoryparam(varlev, varindex);
+               if (varlev < level) then forcememoryparam(varlev, varptr);
 {DRB ???}
                if registercandidate then varkey := regparamkey;
                end;
@@ -3798,7 +3798,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                   if newflag then nestedmod := true;
                   end;
                 if (varalloc = normalalloc) and (varlev = 1) and
-                   ((varindex = outputindex) or (varindex = inputindex)) then
+                   ((varptr = outputptr) or (varptr = inputptr)) then
                   standardfilesreferenced := true;
                 if varalloc = ownalloc then
                   begin
@@ -3807,7 +3807,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                   bumpsp;
                   with oprndstk[sp] do
                     begin
-                    typeindex := intindex;
+                    typeptr := intptr;
                     oprndlen := ptrsize;
                     extended := false;
                     operandkind := exproperand;
@@ -3852,7 +3852,7 @@ procedure statement(follow: tokenset {legal following symbols} );
                   bumpsp;
                   with oprndstk[sp] do
                     begin
-                    typeindex := intindex;
+                    typeptr := intptr;
                     oprndlen := ptrsize;
                     extended := false;
                     operandkind := varoperand;
@@ -4002,7 +4002,7 @@ varkey := regparamkey;
               end;
             otherwise
               begin
-              illegalident(varindex);
+              illegalident(varptr);
               if parsing then gettoken;
               end;
             end;
@@ -4086,7 +4086,7 @@ varkey := regparamkey;
       if (switchcounters[standard] > 0) and (token = ident) then
         begin
         search(fileindex);
-        if (fileindex = inputindex) or (fileindex = outputindex) then
+        if (fileindex = inputptr) or (fileindex = outputptr) then
           filedeclared := fileindex^.programdecl;
         end;
     end {filedeclared} ;
@@ -4118,11 +4118,11 @@ varkey := regparamkey;
         if not (resultform in [files, none]) then warnbefore(nofilevar)
         else
           begin
-          if textfileneeded and (resulttype <> textindex) then
+          if textfileneeded and (resulttype <> textptr) then
             warnbefore(nottextfile);
           if pushit then genstdparamaddr(resultform, regparams);
           if emitlen and (resultform = files) then
-            if resulttype = textindex then genpushdefaultint(-1, regparams)
+            if resulttype = textptr then genpushdefaultint(-1, regparams)
             else
               genpushdefaultint(forcealign(sizeof(resulttype^.filebasetype, false),
                                 alignmentof(resulttype^.filebasetype, false), false) *
@@ -4339,8 +4339,8 @@ varkey := regparamkey;
                 if c and (actual^.namekind in [procparam, funcparam])  then
                   c := congruent(actual, formal);
                 end;
-              actual := actual^.paramlink;
-              formal := formal^.paramlink;
+              actual := actual^.next;
+              formal := formal^.next;
               end; {while}
             congruent := c and ((actual = nil) = (formal = nil));
           end {congruent} ;
@@ -4448,7 +4448,7 @@ varkey := regparamkey;
             variable(true, false, false, false, false, which);
             if resulttype <> desiredindex then
               begin
-              oprndstk[sp].typeindex := desiredindex;
+              oprndstk[sp].typeptr := desiredindex;
               genunary(congruchkop, resultform);
               end;
           end {pushbound} ;
@@ -4467,7 +4467,7 @@ varkey := regparamkey;
           if not identical(resulttype, lastconfactual) then
             warnbefore(confinconsistent);
 
-          if pushbounds then lastconfactual := noneindex
+          if pushbounds then lastconfactual := noneptr
           else lastconfactual := resulttype;
           actualisconformant := resulttype^.typ = conformantarrays;
 
@@ -4493,14 +4493,14 @@ varkey := regparamkey;
 
                 if actualisconformant then pushbound(lowid)
                 else pushint(lower(indexptr));
-                oprndstk[sp].typeindex := boundidtype;
+                oprndstk[sp].typeptr := boundidtype;
                 oprndstk[sp].oprndlen := boundidsize;
                 genparamvalue(paramtypeptr^.lowbound, getform(indexptr), stackparamcount);
                 genoprnd;
 
                 if actualisconformant then pushbound(highid)
                 else pushint(upper(indexptr));
-                oprndstk[sp].typeindex := boundidtype;
+                oprndstk[sp].typeptr := boundidtype;
                 oprndstk[sp].oprndlen := boundidsize;
                 genparamvalue(paramtypeptr^.highbound, getform(indexptr), stackparamcount);
                 genoprnd;
@@ -4518,7 +4518,7 @@ varkey := regparamkey;
 
 
       begin {oneactualparam}
-        newresulttype(noneindex);
+        newresulttype(noneptr);
         {undefined proc or func, alreadywarned is true, parse param list}
         if procindex = nil then
           expression(follow + [comma, colon, rpar], false)
@@ -4534,7 +4534,7 @@ varkey := regparamkey;
             paramindex := procindex^.lastparam;
             end;
           namekind := paramindex^.namekind;
-          nextparam := paramindex^.paramlink;
+          nextparam := paramindex^.next;
           if alreadywarned or (namekind in [param, constparam, constconfparam, confparam]) or
              (paramindex = nil) then
             begin
@@ -4548,18 +4548,18 @@ varkey := regparamkey;
                 begin
                 if (resultform = ints) and (getform(formaltype) = reals) then
                   begin
-                  newresulttype(realindex);
+                  newresulttype(realptr);
                   genunary(float, ints);
                   end
                 else if (resultform = ints) and (getform(formaltype) = doubles) then
                   begin
-                  newresulttype(doubleindex);
+                  newresulttype(doubleptr);
                   genunary(float_double, ints);
                   end
                 else if (resultform = reals) and
                         (getform(formaltype) = doubles) then
                   begin
-                  newresulttype(doubleindex);
+                  newresulttype(doubleptr);
                   oprndstk[sp].oprndlen := doublesize;
                   genunary(real_to_dbl, reals);
                   end
@@ -4576,7 +4576,7 @@ varkey := regparamkey;
                     begin
                     newstringtype(resulttype, arrays, 1);
                     newresulttype(resulttype);
-                    oprndstk[sp].typeindex := resulttype;
+                    oprndstk[sp].typeptr := resulttype;
                     end;
                   if not compatible(resulttype, formaltype) then
                     warnbefore(paramtypeerr);
@@ -4666,7 +4666,7 @@ varkey := regparamkey;
 
 
     begin {parameterlist}
-      lastconfactual := noneindex;
+      lastconfactual := noneptr;
       alreadywarned := false;
       if (procindex = nil) or not (procindex^.namekind in
          [funcparam, procparam, externalfunc, procname, funcname, externalproc, forwardfunc,
@@ -4766,7 +4766,7 @@ varkey := regparamkey;
       parameterlist(where);
       newresulttype(ftype);
       pushdummy;
-      oprndstk[sp].typeindex := resulttype;
+      oprndstk[sp].typeptr := resulttype;
       oprndstk[sp].oprndlen := plen;
       setvarrange(plen, false, false);
       if unsigned(ftype, plen, false) then genunary(unscall, resultform)
@@ -4841,7 +4841,7 @@ varkey := regparamkey;
         constant([comma, rpar], true, labvalue);
         if getform(currentrecord) = fields then
           begin
-          tagtype := noneindex;
+          tagtype := noneptr;
           if currentrecord^.tagfield <> nil then
             tagtype := currentrecord^.tagfield^.vartype
           else if currentrecord^.firstvariant <> nil then
@@ -4853,14 +4853,14 @@ varkey := regparamkey;
               tagtype := f^.varlabtype;
               end;
             end;
-          if not compatible(labvalue.typeindex, tagtype) then
+          if not compatible(labvalue.typeptr, tagtype) then
             warnbefore(badcaselab);
           searchvariants(currentrecord, labvalue);
           end
-        else if currentrecord <> noneindex then
+        else if currentrecord <> noneptr then
           begin
           warnbefore(nofieldtype);
-          currentrecord := noneindex
+          currentrecord := noneptr
           end;
         end;
     end {parsetagparams} ;
@@ -4883,7 +4883,7 @@ varkey := regparamkey;
     var
       unpacking: boolean; {true if unpacking a record or array}
       setisconst: boolean; {true if [setexpression] is constant}
-      varindex: nameptr; {index of var if found}
+      varptr: nameptr; {index of var if found}
       constpart, constantlen, off, varkey: addressrange;
       {"selector" args for const struct}
       ownvar: boolean; {false as only const structs are handled here}
@@ -4944,11 +4944,11 @@ varkey := regparamkey;
           if not (resultform in legaltypes) then
             begin
             warnbefore(badfunctionarg);
-            newresulttype(noneindex);
+            newresulttype(noneptr);
             end
           else newresulttype(newtype);
           paramform := resultform;
-          oprndstk[sp].typeindex := newtype;
+          oprndstk[sp].typeptr := newtype;
           oprndstk[sp].oprndlen := sizeof(resulttype, false);
           parseextraargs;
         end {finishparams} ;
@@ -4962,10 +4962,10 @@ varkey := regparamkey;
 
         begin {time}
           pushdummy;
-          newresulttype(realindex);
+          newresulttype(realptr);
           paramform := reals;
           oprndstk[sp].oprndlen := targetrealsize;
-          oprndstk[sp].typeindex := realindex;
+          oprndstk[sp].typeptr := realptr;
           genop(bldnil);
         end {time} ;
 
@@ -4979,7 +4979,7 @@ varkey := regparamkey;
         begin {iofunction}
           fileparam(false, false, false, regparams);
           finishparams([none, files], finaltype);
-          if finaltype = intindex then setdefaulttargetintsize;
+          if finaltype = intptr then setdefaulttargetintsize;
         end {iofunction} ;
 
 
@@ -4994,7 +4994,7 @@ varkey := regparamkey;
           beginparams;
           if resultform = ints then
             begin
-            newresulttype(realindex);
+            newresulttype(realptr);
             genunary(float, ints)
             end;
           finishparams([none, reals, doubles], resulttype);
@@ -5029,7 +5029,7 @@ varkey := regparamkey;
 
         begin {oddfunction}
           beginparams;
-          finishparams([ints, none], boolindex);
+          finishparams([ints, none], boolptr);
           setvarrange(unitsize, false, true);
         end {oddfunction} ;
 
@@ -5138,7 +5138,7 @@ varkey := regparamkey;
 
         begin {truncround}
           beginparams;
-          finishparams([none, reals, doubles], intindex);
+          finishparams([none, reals, doubles], intptr);
           setdefaulttargetintsize;
           setvarrange(defaulttargetintsize, false, true);
         end {truncround} ;
@@ -5153,7 +5153,7 @@ varkey := regparamkey;
 
         begin {ordfunction}
           beginparams;
-          finishparams([none, ints, bools, chars, scalars], intindex);
+          finishparams([none, ints, bools, chars, scalars], intptr);
         end {ordfunction} ;
 
 
@@ -5166,7 +5166,7 @@ varkey := regparamkey;
 
         begin {chrfunction}
           beginparams;
-          finishparams([none, ints], chartypeindex);
+          finishparams([none, ints], chartypeptr);
         end {chrfunction} ;
 
 
@@ -5208,7 +5208,7 @@ varkey := regparamkey;
             sp := sp - 1;
             pushint(l);
             resultform := ints;
-            resulttype := intindex;
+            resulttype := intptr;
           end {setlength} ;
 
 
@@ -5223,7 +5223,7 @@ varkey := regparamkey;
             setlength(resulttype^.arraymembers)
           else
             begin
-            finishparams([none, strings], intindex);
+            finishparams([none, strings], intptr);
             with oprndstk[sp] do
               begin
               oprndlen := charsize;
@@ -5258,7 +5258,7 @@ varkey := regparamkey;
             genint(1);
             genint(inputoffset);
             genint(0);
-            oprndstk[sp].typeindex := textindex;
+            oprndstk[sp].typeptr := textptr;
             oprndstk[sp].oprndlen := ptrsize;
             paramform := bools;
             if switchcounters[nilcheck] > 0 then genunary(ptrchkop, ints);
@@ -5270,16 +5270,16 @@ varkey := regparamkey;
             begin
             beginparams;
             if not (resultform in [none, files]) then warnbefore(nofilevar)
-            else if (procid = eolnid) and (resulttype <> textindex) then
+            else if (procid = eolnid) and (resulttype <> textptr) then
               warnbefore(nottextfile);
             if resultform = files then
               begin
               if switchcounters[nilcheck] > 0 then genunary(ptrchkop, ints);
               genunary(definelazyop, files);
               end;
-            finishparams([none, files], boolindex);
+            finishparams([none, files], boolptr);
             end;
-          newresulttype(boolindex);
+          newresulttype(boolptr);
           setvarrange(unitsize, false, true);
         end {eofeoln} ;
 
@@ -5298,7 +5298,7 @@ varkey := regparamkey;
 
         begin {firsttypeparam}
           verifytoken(lpar, nolparerr);
-          restype := noneindex;
+          restype := noneptr;
           if token = ident then
             begin
             search(typeident);
@@ -5307,7 +5307,7 @@ varkey := regparamkey;
               begin
               if typeident^.namekind in [typename, undeftypename] then
                 begin
-                restype := typeident^.typeindex;
+                restype := typeident^.typeptr;
                 gettoken;
                 end
               else if typeident^.namekind in
@@ -5354,7 +5354,7 @@ varkey := regparamkey;
             extended := cvalue.intvalue < 0;
             setconstrange(cvalue.intvalue, false, value_range);
             end;
-          newresulttype(intindex);
+          newresulttype(intptr);
           parseextraargs;
         end {sizefunction} ;
 
@@ -5391,7 +5391,7 @@ varkey := regparamkey;
           else pushint(upper(thistype));
           with oprndstk[sp] do
             begin
-            typeindex := thistype;
+            typeptr := thistype;
             oprndlen := min(targetintsize, sizeof(thistype, false));
             setconstrange(cvalue.intvalue, false, value_range);
             end;
@@ -5446,7 +5446,7 @@ varkey := regparamkey;
 }
 
         var
-          varindex: nameptr;
+          varptr: nameptr;
           typenameptr: nameptr; {points to the type name created for this ref}
 
 
@@ -5454,7 +5454,7 @@ varkey := regparamkey;
           verifytoken(lpar, nolparerr);
           if token = ident then
             begin
-            search(varindex);
+            search(varptr);
             modifyvariable(true, false);
             end
           else
@@ -5470,7 +5470,7 @@ varkey := regparamkey;
             begin
             dbgsymbol := 0;
             namekind := typename;
-            typeindex := resulttype;
+            typeptr := resulttype;
             refdefined := true;
             charindex := 0;
             charlen := 0;
@@ -5484,7 +5484,7 @@ varkey := regparamkey;
             size := ptrsize;
             align := ptralign;
             end;
-          oprndstk[sp].typeindex := resulttype;
+          oprndstk[sp].typeptr := resulttype;
           verifytoken(rpar, norparerr);
           newresulttype(resulttype);
         end {reffunction} ;
@@ -5601,7 +5601,7 @@ varkey := regparamkey;
           verifytoken(comma, nocommaerr);
           stringsource(regparams);
           verifytoken(rpar, norparerr);
-          newresulttype(intindex);
+          newresulttype(intptr);
 { Must remove the parameters from the evaluation stack, since pos is a
   function.  Genunary expects a description of the pos operator on the
   stack, not the parameter, so this hack is only partly correct. }
@@ -5624,7 +5624,7 @@ varkey := regparamkey;
         else if (resultform = arrays) and resulttype^.stringtype then
           genunary(arraystrop, strings);
 
-        finishparams([none, strings], charptrindex);
+        finishparams([none, strings], charptrptr);
 
       end {cstringfn};
 
@@ -5642,13 +5642,13 @@ varkey := regparamkey;
 
           if resultform = ints then
             begin
-            newresulttype(realindex);
-            finishparams([none, reals], realindex);
+            newresulttype(realptr);
+            finishparams([none, reals], realptr);
             genunary(float, ints);
             end
           else
             begin
-            finishparams([none, doubles], realindex);
+            finishparams([none, doubles], realptr);
             genunary(dbl_to_real, doubles);
             end;
         end; {snglfn}
@@ -5667,13 +5667,13 @@ varkey := regparamkey;
 
           if resultform = ints then
             begin
-            newresulttype(doubleindex);
-            finishparams([none, doubles], doubleindex);
+            newresulttype(doubleptr);
+            finishparams([none, doubles], doubleptr);
             genunary(float_double, ints);
             end
           else
             begin
-            finishparams([none, reals], doubleindex);
+            finishparams([none, reals], doubleptr);
             genunary(real_to_dbl, reals);
             end;
         end; {dblfn}
@@ -5693,8 +5693,8 @@ varkey := regparamkey;
               beginparams;
               finishparams([none, reals, doubles], resulttype);
               end
-            else illegalident(varindex)
-          else illegalident(varindex);
+            else illegalident(varptr)
+          else illegalident(varptr);
         end; {mc68881_realfn1}
 
 
@@ -5719,7 +5719,7 @@ varkey := regparamkey;
 
               if resultform = ints then
                 begin
-                newresulttype(realindex);
+                newresulttype(realptr);
                 genunary(float, ints)
                 end;
 
@@ -5733,7 +5733,7 @@ varkey := regparamkey;
 
               if resultform = ints then
                 begin
-                newresulttype(realindex);
+                newresulttype(realptr);
                 genunary(float, ints)
                 end;
 
@@ -5746,8 +5746,8 @@ varkey := regparamkey;
               paramform := resultform;
               parseextraargs;
               end
-            else illegalident(varindex)
-          else illegalident(varindex);
+            else illegalident(varptr)
+          else illegalident(varptr);
         end; {mc68881_realfn2}
 
 
@@ -5763,11 +5763,11 @@ varkey := regparamkey;
             if switcheverplus[fpc68881] then
               begin
               beginparams;
-              finishparams([none, reals, doubles], intindex);
+              finishparams([none, reals, doubles], intptr);
               paramform := ints;
               end
-            else illegalident(varindex)
-          else illegalident(varindex);
+            else illegalident(varptr)
+          else illegalident(varptr);
         end; {mc68881_fint}
 
 
@@ -5784,11 +5784,11 @@ varkey := regparamkey;
               begin
               verifytoken(lpar, nolparerr);
               pushconstant(follow + [rpar]);
-              if procid = fmovecrid then finishparams([none, ints], realindex)
-              else finishparams([none, ints], intindex)
+              if procid = fmovecrid then finishparams([none, ints], realptr)
+              else finishparams([none, ints], intptr)
               end
-            else illegalident(varindex)
-          else illegalident(varindex);
+            else illegalident(varptr)
+          else illegalident(varptr);
         end; {mc68881_intfn}
 
 
@@ -5821,8 +5821,8 @@ varkey := regparamkey;
           lowerid, upperid: lowerupperfunction;
           loopholeid: loopholefunction;
           refid: reffunction;
-          ioerrorid: iofunction(boolindex);
-          iostatusid: iofunction(intindex);
+          ioerrorid: iofunction(boolptr);
+          iostatusid: iofunction(intptr);
           snglid: snglfn;
           dblid: dblfn;
 
@@ -5856,7 +5856,7 @@ varkey := regparamkey;
   This kludge is necessary because there is no way to tell the type of
   a constructed set except by guessing from the  expressions included.
 
-  The basetype is set to "noneindex" before the first expression is
+  The basetype is set to "noneptr" before the first expression is
   parsed, and this is compatible with any type.
 }
 
@@ -5873,7 +5873,7 @@ varkey := regparamkey;
             stripsubrange(resulttype);
             basetype := resulttype;
             end;
-          if basetype = intindex then basetype := subrangeindex;
+          if basetype = intptr then basetype := subrangeptr;
           if not (getform(basetype) in
              [ints, chars, bools, scalars, subranges, none]) then
             warnbefore(badsetbase)
@@ -5885,7 +5885,7 @@ varkey := regparamkey;
     begin {factor}
       off := 0;
       varkey := 0;
-      newresulttype(noneindex);
+      newresulttype(noneptr);
       if token in begfactset then
         case token of
           stringconst:
@@ -5903,13 +5903,13 @@ varkey := regparamkey;
             pushconstant(follow);
           ident:
             begin
-            search(varindex);
-            if varindex = nil then illegalident(varindex)
+            search(varptr);
+            if varptr = nil then illegalident(varptr)
             else
               begin
-              with varindex^ do
+              with varptr^ do
                 case namekind of
-                  noname: illegalident(varindex);
+                  noname: illegalident(varptr);
                   constname, scalarname, typename:
                     begin
                     pushconstant(follow);
@@ -5947,15 +5947,15 @@ varkey := regparamkey;
                     end;
                   varname, fieldname, param, constparam, varparam, confparam, varconfparam,
                   constconfparam, boundid:
-                    variable(true, true, true, false, true, varindex);
-                  forwardfunc, externalfunc, funcname: procedurecall(varindex);
-                  funcparam: paramcall(varindex);
+                    variable(true, true, true, false, true, varptr);
+                  forwardfunc, externalfunc, funcname: procedurecall(varptr);
+                  funcparam: paramcall(varptr);
                   procname, forwardproc, externalproc, procparam, standardproc:
                     begin
                     warn(badprocfunc);
-                    illegalident(varindex);
+                    illegalident(varptr);
                     end;
-                  undefname, undeftypename: illegalident(varindex);
+                  undefname, undeftypename: illegalident(varptr);
                   standardfunc: standardfunctions(procid);
                   end;
               end;
@@ -5985,7 +5985,7 @@ varkey := regparamkey;
             with oprndstk[sp] do
               begin
               oprndlen := 0;
-              typeindex := settype;
+              typeptr := settype;
               extended := false;
               operandkind := constoperand;
               cvalue.representation := sets;
@@ -5995,7 +5995,7 @@ varkey := regparamkey;
             with setentry do
               begin
               size := (maxsetord + 1) div bitsperunit;
-              basetype := noneindex;
+              basetype := noneptr;
               constructedset := true;
               genop(newset);
               while token in
@@ -6040,7 +6040,7 @@ varkey := regparamkey;
         warnbetween(nooprnderr);
         bumpsp;
         oprndstk[sp].operandkind := exproperand;
-        oprndstk[sp].typeindex := noneindex
+        oprndstk[sp].typeptr := noneptr
         end
     end {factor} ;
 
@@ -6116,7 +6116,7 @@ varkey := regparamkey;
           gendone := false;
           if (token = slash) and (resultform = ints) then
             begin
-            newresulttype(realindex);
+            newresulttype(realptr);
             genunary(float, ints)
             end;
           op := thistoken.token;
@@ -6158,10 +6158,10 @@ varkey := regparamkey;
                             specialdiv := false
                           else
                             begin
-                            f := oprndstk[sp - 1].typeindex;
+                            f := oprndstk[sp - 1].typeptr;
                             if (lower(f) >= 0) or oprndstk[sp - 1].extended then
                               begin
-                              f := oprndstk[sp].typeindex;
+                              f := oprndstk[sp].typeptr;
                               if (lower(f) >= 0) or oprndstk[sp].extended then
                                 specialdiv := false;
                               end;
@@ -6187,10 +6187,10 @@ varkey := regparamkey;
                             specialdiv := false
                           else
                             begin
-                            f := oprndstk[sp - 1].typeindex;
+                            f := oprndstk[sp - 1].typeptr;
                             if (lower(f) >= 0) or oprndstk[sp - 1].extended then
                               begin
-                              f := oprndstk[sp].typeindex;
+                              f := oprndstk[sp].typeptr;
                               if (lower(f) >= 0) or oprndstk[sp].extended then
                                 specialdiv := false;
                               end;
@@ -6332,10 +6332,10 @@ varkey := regparamkey;
           end;
         if opseen then genbinary(optable[op], resultform)
         else if sp >= 0 then sp := sp - 1;
-        newresulttype(boolindex);
+        newresulttype(boolptr);
         with oprndstk[sp], value_range do
           begin
-          typeindex := resulttype;
+          typeptr := resulttype;
           oprndlen := scalarsize;
           { Set new result range however if we already have the result
             due to folding don't throw it away!
@@ -6504,7 +6504,7 @@ varkey := regparamkey;
             begin
             verifytoken(comma, nocommaerr);
             modifyvariable(true, false);
-            if not identical(resulttype, intindex) then
+            if not identical(resulttype, intptr) then
               warnbefore(paramtypeerr);
             oprndstk[sp].oprndlen := ptrsize;
             genstdparamaddr(ints, regparams);
@@ -6537,7 +6537,7 @@ varkey := regparamkey;
         callnew := procid = newid;
         genop(bldnil);
         verifytoken(lpar, nolparerr);
-        newresulttype(noneindex);
+        newresulttype(noneptr);
         if token = ident then
           begin
           search(n);
@@ -6550,11 +6550,11 @@ varkey := regparamkey;
           end
         else warnbetween(novarerr);
         if procid = disposeid then proctable[blockref].invalidateptrchks := true;
-        currentrecord := noneindex;
+        currentrecord := noneptr;
         with resulttype^ do
           if typ = ptrs then
             begin
-            currentrecord := ptrtypename^.typeindex;
+            currentrecord := ptrtypename^.typeptr;
             if ptrtypename^.namekind = undeftypename then
               ptrtypename^.lastoccurrence := display[level].scope;
             containedfile := currentrecord^.containsfile;
@@ -6588,7 +6588,7 @@ varkey := regparamkey;
         newresulttype(filetype^.filebasetype);
         with oprndstk[sp] do
           begin
-          typeindex := resulttype;
+          typeptr := resulttype;
           oprndlen := sizeof(resulttype, false);
           genint(oprndlen);
           operandkind := exproperand;
@@ -6702,10 +6702,10 @@ varkey := regparamkey;
             sp := restoresp;
             if token = ident then
               begin
-              if filetype <> textindex then filehack(filetype, true);
+              if filetype <> textptr then filehack(filetype, true);
               modifyvariable(true, true);
               readform := resultform;
-              if filetype <> textindex then
+              if filetype <> textptr then
                 begin
                 if not compatible(resulttype, filetype^.filebasetype) then
                   warnbefore(typesincomp);
@@ -6719,7 +6719,7 @@ varkey := regparamkey;
             else
               begin
               warnbetween(novarerr);
-              newresulttype(noneindex);
+              newresulttype(noneptr);
               end;
           end {onereadparam} ;
 
@@ -6729,7 +6729,7 @@ varkey := regparamkey;
           readfile := false;
           restoresp := sp;
           verifytoken(lpar, nolparerr);
-          filetype := textindex;
+          filetype := textptr;
           readfiledeclared := filedeclared;
           onereadparam;
           if resultform = files then
@@ -6737,7 +6737,7 @@ varkey := regparamkey;
             if not readfiledeclared then warnbefore(filenotdeclared);
             restoresp := sp;
             filetype := resulttype;
-            if (filetype <> textindex) and (procid = readlnid) then
+            if (filetype <> textptr) and (procid = readlnid) then
               warnbefore(nottextfile);
             if (procid = readid) and (token = rpar) then warn(noreadarg);
 
@@ -6747,7 +6747,7 @@ varkey := regparamkey;
               genunary(addrop, ptrs)
             else
              genunary(pushaddr, ptrs);
-            if filetype = textindex then genunary(setfileop, none);
+            if filetype = textptr then genunary(setfileop, none);
             readfile := true;
             end
           else
@@ -6820,7 +6820,7 @@ varkey := regparamkey;
 
           begin {onewriteparam}
             initregparams(writeregparams);
-            if filetype <> textindex then filehack(filetype, false);
+            if filetype <> textptr then filehack(filetype, false);
             skipfactor := varread;
             expression(follow + [comma, rpar, colon], false);
             stripsubrange(resulttype);
@@ -6829,7 +6829,7 @@ varkey := regparamkey;
             if writeform = ints then setdefaulttargetintsize;
             writelen := oprndstk[sp].oprndlen;
 
-            if filetype = textindex then
+            if filetype = textptr then
               begin
               {set stringflag before upcoming genunary modifies resulttype}
               if writeform = arrays then stringflag := resulttype^.stringtype
@@ -6885,7 +6885,7 @@ varkey := regparamkey;
           writefile := false;
           restoresp := - 1;
           verifytoken(lpar, nolparerr);
-          filetype := textindex;
+          filetype := textptr;
           if token = ident then
             begin
             writefiledeclared := filedeclared;
@@ -6903,8 +6903,8 @@ varkey := regparamkey;
               else
                 genunary(pushaddr, ptrs);
               restoresp := sp;
-              if filetype = textindex then genunary(setfileop, none);
-              if (filetype <> textindex) and (procid = writelnid) then
+              if filetype = textptr then genunary(setfileop, none);
+              if (filetype <> textptr) and (procid = writelnid) then
                 warnbefore(nottextfile);
               if writeflag and (token = rpar) then warn(nowritearg)
               end
@@ -7022,14 +7022,14 @@ varkey := regparamkey;
         stringsource(regparams);
         verifytoken(comma, nocommaerr);
         modifyvariable(true, true);
-        if not (identical(resulttype, intindex) or identical(resulttype,
-           realindex) or identical(resulttype, doubleindex)) then
+        if not (identical(resulttype, intptr) or identical(resulttype,
+           realptr) or identical(resulttype, doubleptr)) then
           warn(paramtypeerr);
         oprndstk[sp].oprndlen := ptrsize;
         genstdparamaddr(ptrs, regparams);
         verifytoken(comma, nocommaerr);
         modifyvariable(true, true);
-        if not identical(resulttype, intindex) then warn(paramtypeerr);
+        if not identical(resulttype, intptr) then warn(paramtypeerr);
         oprndstk[sp].oprndlen := ptrsize;
         genstdparamaddr(ptrs, regparams);
         parseextraargs;
@@ -7072,7 +7072,7 @@ varkey := regparamkey;
             if resultform <> ints then
               begin
               warnbefore(badfunctionarg);
-              newresulttype(noneindex);
+              newresulttype(noneptr);
               end;
 
             genunary(dummyargop, resultform);
@@ -7084,8 +7084,8 @@ varkey := regparamkey;
             genunary(dummyargop, resultform);
             parseextraargs;
             end
-          else illegalident(varindex)
-        else illegalident(varindex);
+          else illegalident(varptr)
+        else illegalident(varptr);
       end; {setfpcrproc}
 
 
@@ -7110,7 +7110,7 @@ varkey := regparamkey;
 
             if resultform = ints then
               begin
-              newresulttype(realindex);
+              newresulttype(realptr);
               genunary(float, ints)
               end;
 
@@ -7139,8 +7139,8 @@ varkey := regparamkey;
             genunary(dummyargop, resultform);
             parseextraargs;
             end
-          else illegalident(varindex)
-        else illegalident(varindex);
+          else illegalident(varptr)
+        else illegalident(varptr);
       end; {fsincosproc}
 
 
@@ -7243,7 +7243,7 @@ varkey := regparamkey;
 
 
     begin {assignment}
-      variable(true, true, false, true, true, varindex);
+      variable(true, true, false, true, true, varptr);
       lefttype := resulttype;
       leftform := resultform;
       leftstdstring := (resultform = arrays) and resulttype^.stringtype;
@@ -7283,7 +7283,7 @@ varkey := regparamkey;
           begin
           newstringtype(resulttype, arrays, 1);
           newresulttype(resulttype);
-          oprndstk[sp].typeindex := resulttype;
+          oprndstk[sp].typeptr := resulttype;
           end;
         if not compatible(lefttype, resulttype) then warnbefore(badassignment);
         end;
@@ -7296,7 +7296,7 @@ varkey := regparamkey;
         end
       else genbinary(moveop, leftform);
       genoprndstmt;
-      with varindex^ do
+      with varptr^ do
         if namekind in
            [varname, fieldname, param, constparam, varparam, confparam,
             constconfparam, varconfparam] then
@@ -7437,7 +7437,7 @@ varkey := regparamkey;
           constant(follow + begconstset + [comma, colon, elsesym, otherwisesym],
                    true, lab);
           value1 := lab.cvalue.intvalue;
-          if not compatible(casetype, lab.typeindex) then
+          if not compatible(casetype, lab.typeptr) then
             warnbefore(badcaselabeltype);
           p := latestlabel;
           while (p <> nil) do
@@ -7656,7 +7656,7 @@ varkey := regparamkey;
       loopfactor := loopfactor + 1;
       getexprstmt(begfor);
       forvar := nil;
-      fortype := noneindex;
+      fortype := noneptr;
       lowerbound := 0;
       upperbound := 0;
       unsignedfor := false;
@@ -7721,7 +7721,7 @@ varkey := regparamkey;
       expression(follow + [downtosym, tosym, untilsym, dosym], false);
       if not compatible(fortype, resulttype) then warnbefore(badforlimit);
 
-      oprndstk[sp].typeindex := fortype;
+      oprndstk[sp].typeptr := fortype;
       initconst := constcheck(sp);
       if initconst then initval := getintvalue(sp);
       checkrange(oprndstk[sp], false, initout, initlcheck, inithcheck);
@@ -7754,7 +7754,7 @@ varkey := regparamkey;
       expression(follow + [dosym], false);
       if not compatible(fortype, resulttype) then warnbefore(badforlimit);
       finalconst := constcheck(sp);
-      oprndstk[sp].typeindex := fortype;
+      oprndstk[sp].typeptr := fortype;
       oprndstk[sp].oprndlen := max(forlen, oprndstk[sp].oprndlen);
       if finalconst then
         begin
@@ -7769,7 +7769,7 @@ varkey := regparamkey;
         end;
 
       finalrange := oprndstk[sp].value_range.optimistic;
-      oprndstk[sp].typeindex := fortype;
+      oprndstk[sp].typeptr := fortype;
       checkrange(oprndstk[sp], false, finalout, finlcheck, finhcheck);
 
       genoprnd;
@@ -7816,7 +7816,7 @@ varkey := regparamkey;
       with forstack[forsp] do
         begin
         containedgoto := false; {hopefully remains false!}
-        forindex := forvar;
+        forvarptr := forvar;
         settyperange(fortype, forrange);
         if upflag then
           begin
@@ -7920,7 +7920,7 @@ varkey := regparamkey;
               genoprndstmt;
               end
             else warnbefore(levelerr)
-          else if resulttype <> noneindex then warnbefore(norecordident)
+          else if resulttype <> noneptr then warnbefore(norecordident)
           end
         else warnbetween(norecordident);
       end {onewith} ;
@@ -8012,16 +8012,16 @@ i: levelindex;
       illegalassign
     else if token = ident then
       begin
-      search(varindex);
-      if varindex = nil then illegalassign
+      search(varptr);
+      if varptr = nil then illegalassign
       else
         begin
-        case varindex^.namekind of
-          standardproc: standardprocedures(varindex^.procid);
+        case varptr^.namekind of
+          standardproc: standardprocedures(varptr^.procid);
           varname, fieldname, param, constparam, varparam, confparam,
           constconfparam, varconfparam:
             begin
-            if varindex^.namekind in [constparam, constconfparam] then
+            if varptr^.namekind in [constparam, constconfparam] then
               warn(constparamassign);
             newexprstmt(simple);
             assignment;
@@ -8029,20 +8029,20 @@ i: levelindex;
           forwardproc, externalproc, procname:
             begin
             newexprstmt(simple);
-            procedurecall(varindex);
+            procedurecall(varptr);
             genoprndstmt
             end;
           procparam:
             begin
             newexprstmt(simple);
-            paramcall(varindex);
+            paramcall(varptr);
             genoprndstmt
             end;
           funcname:
             begin
-            varindex^.modified := true;
+            varptr^.modified := true;
             newexprstmt(simple);
-            if (lev >= level) or (varindex <> display[lev + 1].blockname) then
+            if (lev >= level) or (varptr <> display[lev + 1].blockname) then
               begin
               warn(badfuncassign);
               illegalassign

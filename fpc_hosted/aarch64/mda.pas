@@ -398,7 +398,7 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
           begin
           if t^.varalloc = normalalloc then
             t^.offset := t^.offset + blocksize;
-          t := t^.paramlink;
+          t := t^.next;
           end;
         end;
 
