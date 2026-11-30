@@ -3106,7 +3106,9 @@ begin {regparams}
 }
   if display[level].blockname <> nil then
     begin
-    p := display[level].blockname^.paramlist;
+    p := display[level].blockname;
+    if p^.allocated then oneregparam(p);
+    p := p^.paramlist;
     while p <> nil do
       begin
       oneregparam(p);
