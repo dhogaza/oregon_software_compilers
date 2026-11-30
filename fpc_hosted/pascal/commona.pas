@@ -1354,7 +1354,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 
 
   procedure initcdump(var value1: operand; {value to initialize}
-                      consttypeptr: formptr; {index for this element type}
+                      consttypeptr: formptr; {pointer to this element type}
                       consttype: formptr {type of this element} );
 
 { Initialize the value of the constant and set up the constant buffer
@@ -1457,7 +1457,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 }
 
       var
-        tindex: nameptr; {type name index}
+        tptr: nameptr; {pointer to type name}
         kludge: constbuffer; {converts to integer}
         i: 1..cbufsize; {induction var for conversion}
         start, finish: addressrange; {start and end of constant in file}
@@ -1502,8 +1502,8 @@ procedure conststructure(form: formptr; {form found for this constant}
         written := false;
         if token = ident then
           begin
-          search(tindex);
-          with tindex^ do
+          search(tptr);
+          with tptr^ do
             if namekind = typename then
               begin
               if not compatible(typeptr, elttype) then warn(typesincomp);

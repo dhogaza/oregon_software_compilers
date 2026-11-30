@@ -50,7 +50,7 @@ procedure block;
   forward;
 
 procedure enterblock(level: levelindex; {lex level of block}
-                     bn: nameptr; {name index for block name}
+                     bn: nameptr; {pointer to block name}
                      ref: proctableindex {procedure entry for block} );
 
 { Set up the display for a new block.  This is called prior to parsing
@@ -296,7 +296,7 @@ procedure listundeflabels;
 
 
 
-procedure enterundef(where: nameptr {name index of undef entry} );
+procedure enterundef(where: nameptr {name pointer to undef entry} );
 
 { Enter an undefined name (pointer type or forward proc or func) in
   the undeftable.  This is used to make sure that all forward defs
@@ -320,7 +320,7 @@ procedure enterundef(where: nameptr {name index of undef entry} );
 function newproc: proctableindex;
 
 { Allocates a new entry in the proctable, initializes its entries,
-  and returns the index of the new entry.
+  and returns the pointer to the new entry.
 }
 
 
@@ -560,28 +560,28 @@ procedure programheading;
 }
 
     var
-      identindex: nameptr; {index to program parameter, if it exists}
+      identptr: nameptr; {pointer to program parameter, if it exists}
 
 
     begin {oneprogramparam}
       if token = ident then
         begin
-        searchlevel(identindex);
-        if identindex = nil then
+        searchlevel(identptr);
+        if identptr = nil then
           begin
-          enterlocalident(identindex, noname);
-          enterundef(identindex);
-          identindex^.namekind := undefname;
+          enterlocalident(identptr, noname);
+          enterundef(identptr);
+          identptr^.namekind := undefname;
           end
         else
           begin
-          if identindex^.programdecl then warn(duplicateident)
-          else if identindex = inputptr then inputdeclared := true
-          else if identindex = outputptr then outputdeclared := true
+          if identptr^.programdecl then warn(duplicateident)
+          else if identptr = inputptr then inputdeclared := true
+          else if identptr = outputptr then outputdeclared := true
           else warn(compilerwritererr);
           gettoken;
           end;
-        identindex^.programdecl := true;
+        identptr^.programdecl := true;
         end
       else
         begin
@@ -1114,7 +1114,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
     var
       lowervalue, uppervalue: operand; {ends of a subrange}
       extended: boolean; {range doesn't fit in host integer}
-      t: nameptr; {type identifier index}
+      t: nameptr; {pointer to type identifier}
       latestord: integer; {ord of last scalar parsed in enumerated type}
       subrange: boolean; {true if subrange being parsed}
 
@@ -1133,7 +1133,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 }
 
       var
-        t: nameptr; {index of enumeration constant id}
+        t: nameptr; {pointer to enumeration constant id}
 
 
       begin {onescalar}
@@ -1421,7 +1421,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 }
 
     var
-      t: nameptr; { index for type identifier }
+      t: nameptr; { pointer to type identifier }
       newtype: formptr; {points to type of type name if found}
 
 
@@ -1698,7 +1698,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
     var
       id: integer; {scope id for this record}
-      dbgscope: p_symbolindex; {index of record's debug entry}
+      dbgscope: p_symbolindex; {pointer to record's debug entry}
 
     procedure fieldlist(follow: tokenset; {legal following symbols}
                         tag: nameptr; {tag field for this field, if any}
@@ -1757,7 +1757,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         f1: formptr; {temp for fieldlist within variant}
         t: nameptr; {tag field name entry (0 for undiscriminated)}
         oldany: boolean; {old value of anyfile}
-        firstdbglabel: p_symbolindex; {index of first variant label for debug}
+        firstdbglabel: p_symbolindex; {pointer to first variant label for debug}
         first, last: nameptr; {list of names in this record}
 
       procedure onelabel;
@@ -2180,7 +2180,7 @@ procedure typedefinition;
   type-definition = identifier "=" type-denoter  .
 
   As each type is parsed its formentry is created in main store,
-  and its nameentry contains the index of the formentry.
+  and its nameentry contains the pointer to the formentry.
 }
 
   var
@@ -2397,7 +2397,7 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
 }
 
       var
-        routineindex: nameptr; {entry for the parameter routine}
+        routineptr: nameptr; {entry for the parameter routine}
         returntype: formptr; {type if function}
         intleveldummy: boolean; {actually has double use}
         paramsizedummy, blocksizedummy: addressrange; {dummy param to parameterdefinition}
@@ -2410,8 +2410,8 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
         gettoken;
         paramsizedummy := 0;
         blocksizedummy := 0;
-        onevar(lastscope, routinekind, routineindex, false);
-        addparam(routineindex);
+        onevar(lastscope, routinekind, routineptr, false);
+        addparam(routineptr);
         t := lastscope;
         if (paramlistscope + 1) >= totalscopes then fatal(manyscopes); {the last
           value of totalscopes is not used.}
@@ -2426,17 +2426,17 @@ procedure parameterdefinition(var first, last: nameptr; {defines parameter list}
                               regparamsdummy, [colon, rpar, semicolon] + begparamhdr);
           end;
         {DRB need to sort this out in allocparam}
-        routineindex^.lastinsection := true;
-        routineindex^.length := procparamsize;
-        routineindex^.next := nil;
-        routineindex^.paramlist := firstparam;
-        routineindex^.lastparam := lastparam;
+        routineptr^.lastinsection := true;
+        routineptr^.length := procparamsize;
+        routineptr^.next := nil;
+        routineptr^.paramlist := firstparam;
+        routineptr^.lastparam := lastparam;
         intleveldummy := routinekind = funcparam;
         getfunctiontype(intleveldummy, false, returntype);
-        alloconeparam(routineindex, returntype, routinekind, paramsize, blocksize,
+        alloconeparam(routineptr, returntype, routinekind, paramsize, blocksize,
                       regparams, stackalign, procparamsize);
         lastscope := t;
-        changeparamids(routineindex^.paramlist, deadscope);
+        changeparamids(routineptr^.paramlist, deadscope);
         verify([rpar, semicolon], begparamhdr + neverskipset, badparamerr);
         if token = semicolon then gettoken;
       end {routineparam} ;
@@ -2746,10 +2746,10 @@ procedure procdefinition;
   var
     functiondefinition: boolean; {parsing a function}
     forwardbody: boolean; {proc was forward defined}
-    procindex: nameptr; {procedure name entry}
+    procptr: nameptr; {procedure name entry}
     returntype: formptr; {function result type formentry}
     directive: standardids; {which directive, forward etc}
-    directiveindex: nameptr; {and symbol table index thereof}
+    directiveptr: nameptr; {and pointer to symbol table entry thereof}
     proctemp: proctableindex; {saves procref while block is compiled}
     funcline: integer; {line number where function defined}
     funccol: columnindex; {col where func defined (for not assigned msg)}
@@ -2767,10 +2767,10 @@ procedure procdefinition;
     funccol := (thistoken.left + thistoken.right) div 2;
     if token = ident then
       begin
-      searchlevel(procindex);
-      if procindex <> nil then
+      searchlevel(procptr);
+      if procptr <> nil then
         begin
-        with procindex^ do
+        with procptr^ do
           begin
           forwardbody := namekind in [externalproc, externalfunc, forwardproc,
                          forwardfunc];
@@ -2785,13 +2785,13 @@ procedure procdefinition;
       end;
     if not forwardbody then
       begin
-      enterlocalident(procindex, noname);
-      procindex^.procref := newproc;
-      proctable[procindex^.procref].backlink := display[level].blockref;
+      enterlocalident(procptr, noname);
+      procptr^.procref := newproc;
+      proctable[procptr^.procref].backlink := display[level].blockref;
       end
     else gettoken;
     if level = maxlevel then fatal(levelerr);
-    enterblock(level + 1, procindex, procindex^.procref);
+    enterblock(level + 1, procptr, procptr^.procref);
     if token = lpar then
       begin
       hasparameters := true;
@@ -2802,7 +2802,7 @@ procedure procdefinition;
       end;
     getfunctiontype(functiondefinition, forwardbody, returntype);
     verifytoken(semicolon, nosemierr);
-    with procindex^ do
+    with procptr^ do
       begin
       if not forwardbody then
         begin
@@ -2849,14 +2849,14 @@ procedure procdefinition;
         end;
       if token = ident then
         begin
-        search(directiveindex);
-        if directiveindex^.namekind = directivename then
+        search(directiveptr);
+        if directiveptr^.namekind = directivename then
           begin
-          directive := directiveindex^.procid;
+          directive := directiveptr^.procid;
           if directive = forwardid then
             begin
             if forwardbody then warn(dupforward)
-            else enterundef(procindex);
+            else enterundef(procptr);
             if functiondefinition then namekind := forwardfunc
             else namekind := forwardproc
             end
@@ -2928,7 +2928,7 @@ procedure procdefinition;
         else namekind := procname;
 
         modified := not functiondefinition;
-        if forwardbody then changeparamids(procindex^.paramlist, lastscope)
+        if forwardbody then changeparamids(procptr^.paramlist, lastscope)
         else
           begin
           { bump lastscopemark as parameter list lives a reality separate than
@@ -2949,19 +2949,19 @@ procedure procdefinition;
           end;
         level := level + 1;
         if functiondefinition then
-          allocfunction(procindex, display[level].blocksize);
+          allocfunction(procptr, display[level].blocksize);
         block;
         level := level - 1;
-        if not procindex^.modified then
+        if not procptr^.modified then
           warnat(nofuncass, funcline, funccol);
-        proctable[procindex^.procref].bodydefined := true;
+        proctable[procptr^.procref].bodydefined := true;
         if forwardbody then
-          changeparamids(procindex^.paramlist, deadscope);
-        directiveindex := procindex^.paramlist;
-        while directiveindex <> nil do
+          changeparamids(procptr^.paramlist, deadscope);
+        directiveptr := procptr^.paramlist;
+        while directiveptr <> nil do
           begin
-          directiveindex^.modified := directiveindex^.parammodified;
-          directiveindex := directiveindex^.next;
+          directiveptr^.modified := directiveptr^.parammodified;
+          directiveptr := directiveptr^.next;
           end;
         end;
       end;
