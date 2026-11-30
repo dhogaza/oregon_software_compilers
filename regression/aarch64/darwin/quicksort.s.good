@@ -135,9 +135,9 @@
 	sub	x1,x15,4
 	bl	.P5  // swap
 # Line: 78, Stmt: 0
-	mov	x26,x27
+	str	w27,[x29,16]
 # Line: 79, Stmt: 0
-	mov	x0,x26
+	ldrsw	x0,[x29,16]
 .L7:
 	ldp	x26,x27,[x29,-16]
 	ldp	x24,x25,[x29,-32]

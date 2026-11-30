@@ -150,37 +150,37 @@
 	sub	sp,sp,16
 # Line: 13, Stmt: 1
 # Line: 14, Stmt: 2
-	add	x13,x8,xzr
-	add	x15,x0,xzr
-	adrp	x12,.L32766@PAGE
-	add	x14,x12,.L32766@PAGEOFF
-	ldrb	w12,[x15],1
+	add	x12,x8,xzr
+	add	x14,x0,xzr
+	adrp	x11,.L32766@PAGE
+	add	x13,x11,.L32766@PAGEOFF
 	ldrb	w11,[x14],1
-	add	w16,w11,w12
+	ldrb	w10,[x13],1
+	add	w16,w10,w11
 	mov	x17,255
 	cmp	w16,w17
 	csel	w17,w16,w17,lo
-	strb	w17,[x13],1
-	cmp	w12,w17
-	csel	w16,w12,w17,lo
+	strb	w17,[x12],1
+	cmp	w11,w17
+	csel	w16,w11,w17,lo
 	sub	w17,w17,w16
 	cbz	w16,.L32763
 .L32762:
-	ldrb	w12,[x15],1
-	strb	w12,[x13],1
+	ldrb	w11,[x14],1
+	strb	w11,[x12],1
 	sub	w16,w16,1
 	cbnz	w16,.L32762
 .L32763:
-	cmp	w11,w17
-	csel	w16,w11,w17,lo
+	cmp	w10,w17
+	csel	w16,w10,w17,lo
 	cbz	w16,.L32764
 .L32761:
-	ldrb	w12,[x14],1
-	strb	w12,[x13],1
+	ldrb	w11,[x13],1
+	strb	w11,[x12],1
 	sub	w16,w16,1
 	cbnz	w16,.L32761
 .L32764:
-	strb	wzr,[x13],1
+	strb	wzr,[x12],1
 # Line: 15, Stmt: 0
 .L2:
 	add	sp,sp,16
