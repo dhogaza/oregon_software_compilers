@@ -1735,9 +1735,7 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 
   Access to the fields is through the normal lookup using the "fieldscope"
   as a scope id, or by sequential scan of the name entries when necessary,
-  as for structured constants or writing debugger tables.  Note that
-  not all name entries between "firstfield" and "lastfield" are field
-  identifiers, only the ones with the proper scope id.
+  as for structured constants or writing debugger tables.
 
   "Tagl" is the list of case labels for this variant (or zero), and
   "lastv" is the last variant for linking (or zero).
@@ -1846,10 +1844,10 @@ procedure gettyp(follow: tokenset; {legal following symbols}
           firstvariant := nil;
           tagfield := nil;
           typ := fields;
-          firstfield := nil;
-          lastfield := nil;
-          variablelist(firstfield, lastfield, follow + [rpar, casesym, endsym], [rpar, endsym],
+          first := nil;
+          variablelist(first, last, follow + [rpar, casesym, endsym], [rpar, endsym],
                        id, dbgscope, startsize, a, fieldname, false, packflag, false);
+          firstfield := first;
           containsfile := anyfile;
           anyfile := oldany;
 

@@ -134,8 +134,7 @@ type
            firstvariant: formptr; {first subvariant defined by case at
                                  level}
            tagfield: nameptr; {name entry of tagfield, 0 if none}
-           firstfield: nameptr; {points to first field in name table}
-           lastfield: nameptr {points to last field in record} );
+           firstfield: nameptr; {points to first field in name table});
         variantlabs:
           (nextvarlab: formptr; {points to next label for this variant}
            varlabtype: formptr; {type of variant label}

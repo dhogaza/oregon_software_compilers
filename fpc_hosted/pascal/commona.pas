@@ -1700,7 +1700,7 @@ procedure conststructure(form: formptr; {form found for this constant}
           constfield;
           end;
 
-        if (currentfield <> nil{form^.lastfield}) or (form^.firstvariant <> nil) then
+        if (currentfield <> nil) or (form^.firstvariant <> nil) then
           warnbefore(badconsterr);
       end {constrecord} ;
 
