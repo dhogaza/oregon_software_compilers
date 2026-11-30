@@ -3927,6 +3927,12 @@ if now <> nil then
                   if odd(intpieces) then j := 1
                   else j := 2;
 
+                  with n.oprndlist[3] do
+                    begin
+                    litflag := false;
+                    p := nil;
+                    end;
+
                   collectoprnds(j);
                   insertnode(0);
                   intpieces := intpieces - j;

@@ -4613,7 +4613,7 @@ varkey := regparamkey;
                   if (actualindex^.namekind in [param, funcparam, procparam, confparam,
                                               constconfparam, boundid]) and
                      (actualindex^.varalloc in [regparam, realregparam, ptrregparam]) then
-                    forcememoryparam(lev, @(actualindex^));
+                    forcememoryparam(lev, actualindex);
                   modifyvariable(false, false);
                   if not (paramindex^.univparam or identical(paramindex^.vartype, resulttype)) then
                     warnbefore(paramtypeerr);
@@ -6541,7 +6541,7 @@ varkey := regparamkey;
           search(n);
           if n <> nil then
             if (n^.namekind = param) and (n^.varalloc = regparam) then
-              forcememoryparam(lev, @(n^));
+              forcememoryparam(lev, n);
           modifyvariable(true, true);
           if not (resultform in [none, ptrs]) then warnbefore(noptrvar);
           genstdparamaddr(ptrs, regparams);
