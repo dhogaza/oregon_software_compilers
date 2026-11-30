@@ -114,7 +114,7 @@ procedure exitblock(level: levelindex {level of block being exited} );
     regok: boolean; { true if we can assign vars to registers in this block }
     localvar: localvartype; { for writing to file }
     prevform: formptr; { for disposing forms created in this block }
-
+    prevname: nameptr; { for disposing of names created in this block }
 
   begin {exitblock}
     { Since for UMAX our global registers cannot overlap Unix-destroyed
@@ -130,7 +130,6 @@ procedure exitblock(level: levelindex {level of block being exited} );
                (not anyexternals or (level > 1));
 
     tempvars := 0;
-
     with display[level] do
       begin
         genint(0);
@@ -146,9 +145,9 @@ procedure exitblock(level: levelindex {level of block being exited} );
           while (p <> oldnamelist) do
             begin
             { tell travrs about any var that may be assigned to a register }
-            if (p^.namekind = varname) and p^.allocated and
-               regok and p^.registercandidate then
-                 possibletemp(p);
+            if (p^.namekind = varname) and p^.allocated and regok and
+               p^.registercandidate then
+              possibletemp(p);
             p := p^.prevname;
             end;
           end;
@@ -198,11 +197,24 @@ procedure exitblock(level: levelindex {level of block being exited} );
         formcount := formcount - 1;
         end;
 
+      { get rid of name entries }
+
+      while namelist <> oldnamelist do
+        begin
+        prevname := namelist^.prevname;
+        dispose(namelist);
+        namelist := prevname;
+        namecount := namecount - 1;
+        end;
+
 
       end;
 
     if (level = 0) and (formcount <> 0) then
       writeln('warning  ', formcount: 1, ' type entries not released by analys');
+
+    if (level = 0) and (namecount <> 0) then
+      writeln('warning  ', namecount: 1, ' name entries not released by analys');
 
   end {exitblock} ;
 
