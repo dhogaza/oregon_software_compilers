@@ -197,7 +197,7 @@ const
   assigninitialpenalty = 2; { cost of saving/restoring reg }
   assignparampenalty = 0; { this is additional to the initial cost }
 
-  maxtrackvar = 64; {maximum number of register candidates for a block}
+  maxtrackvar = 256; {maximum number of register candidates for a block}
   regtablelimit = 4095; {last entry in register candidate hash table. MUST be
                          greater than maxtrackvar. Also hashing works fastest
                          if this is 2**N -1 type of number}

@@ -369,7 +369,6 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
 }
 
   var
-    i: nameptr; {induction var}
     t: nameptr; {last parameter index}
     newoffset: addressrange; {dummy to fix code gen bug on the PDP-11}
     runningparamsize: addressrange;

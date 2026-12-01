@@ -48,7 +48,7 @@ procedure initregparams(var regparams: regparamstype);
 
 function setalign(size:addressrange): addressrange;
 
-procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
+procedure forcememoryparam(varlev: levelindex; paramptr: nameptr);
 
 {Register parameters must be assigned to the stack if it is referenced
  by a nested procedure.  
@@ -57,13 +57,13 @@ procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
   Params are passed on the stack so nothing is done.
 }
 
-procedure allocfunction(procptr: entryptr;
+procedure allocfunction(procptr: nameptr;
                         var blocksize: addressrange);
 
 { NOP for all codegens that predate 2023!
 }
 
-procedure allocparam(paramptr: entryptr; {the param we are allocating}
+procedure allocparam(paramptr: nameptr; {the param we are allocating}
                      align: alignmentrange; {param alignment}
                      length: addressrange; {length of param}
                      var paramsize: addressrange; {if passed on stack}
@@ -122,12 +122,12 @@ function initialblocksize(blocklevel: levelindex): addressrange;
   Zero for MC68000
 }
 
-function paramalloc(paramptr, typeptr: entryptr): allockind;
+function paramalloc(paramptr: nameptr;  typeptr: formptr): allockind;
 
 { MC68000 passes all params on the stack.
 }
 
-procedure getallocdata(form: entryptr; {type being allocated}
+procedure getallocdata(form: formptr; {type being allocated}
                        varkind: nametype; {type of field or var}
                        packedresult: boolean; {result goes in packed field}
                        spacelen: addressrange; {space consumed so far}
@@ -150,7 +150,7 @@ procedure getallocdata(form: entryptr; {type being allocated}
 }
 
 
-function arraysizeof(f: entryptr; {form to get size of}
+function arraysizeof(f: formptr; {form to get size of}
                      packedresult: boolean {set if packed } ): addressrange;
 
 { Returns the amount of storage needed to contain a value of the type
@@ -185,7 +185,7 @@ function roundpackedsize(spacesize: addressrange; {rounded space}
 }
 
 
-procedure possibletemp(p: entryptr);
+procedure possibletemp(p: nameptr);
 
 {
     Purpose:
@@ -220,13 +220,13 @@ function forcealign(size: addressrange; {value to align}
   Used to overcome limitations built into much contemporary hardware.
 }
 
-function lower(f: entryptr {form to check} ): integer;
+function lower(f: formptr {form to check} ): integer;
 
 { Returns the lower bound of "f".  This is meaningful only for
   scalar types.
 }
 
-function upper(f: entryptr {form to check} ): integer;
+function upper(f: formptr {form to check} ): integer;
 
 { Returns the upper bound of "f".  This is meaningful only for
   scalar types.
@@ -241,7 +241,7 @@ function bits(i: integer {value to find size of} ): integer;
     b: integer; {Accumulates number of bits}
     value: unsignedint; {Temp so can use a register and shift inst}
 
-function sizeof(f: entryptr; {Form to get size of}
+function sizeof(f: formptr; {Form to get size of}
                 packedresult: boolean {set if packed value} ): addressrange;
 
 { Returns the amount of storage needed to contain a value of the type
@@ -249,7 +249,7 @@ function sizeof(f: entryptr; {Form to get size of}
   it is in addressing units.
 }
 
-function alignmentof(f: entryptr; {form to check}
+function alignmentof(f: formptr; {form to check}
                      packedresult: boolean {result is packed} ):
  alignmentrange;
 
@@ -287,7 +287,7 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
   debugger, use blocksize.
 }
 
-procedure makeregparamaddressable(varlev: levelindex; varptr: entryptr);
+procedure makeregparamaddressable(varlev: levelindex; varptr: nameptr);
 
 { mc68000 implemenation doesn't pass pascal parameters in registers }
 
@@ -302,7 +302,8 @@ begin {setalign}
   else
     setalign := intalign;
 end {setalign};
-procedure makeregparamaddressable(varlev: levelindex; varptr: entryptr);
+
+procedure makeregparamaddressable(varlev: levelindex; varptr: nameptr);
 
 { mc68000 implemenation doesn't pass pascal parameters in registers }
 
@@ -338,10 +339,7 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
 }
 
   var
-    i: index; {induction var}
-    t: index; {last parameter index}
-    bn: index; {block name index}
-    p: entryptr; {used for accessing procedure and parameters}
+    t: nameptr; {last parameter index}
     newoffset: addressrange; {dummy to fix code gen bug on the PDP-11}
     startoffset: addressrange; {start of param offsets for non pascal; vms only;
                                it is four when the function returns something
@@ -350,58 +348,44 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
   begin {fixupparamoffsets}
     with display[level] do
       begin
-      bn := blockname;
       if endofdefs then
         begin
-        if targetopsys = msdos then
-         if proctable[blockref].externallinkage and
-            switcheverplus[windows] and (level > 1) then
-           blocksize := blocksize + wordsize;
         blocksize := forcealign(blocksize + paramsize, stackalign, false)
                      - paramsize;
         if level = 1 then
           ownsize := forcealign(ownsize, targetintsize, false);
         end;
 
-      p := @(bigtable[bn]);
-
-      if targetopsys = vms then
-        if (p^.length <= ptrsize) or (p^.length = 8) then
-          startoffset := 0
-        else
-          startoffset := 4; {extra parameter for return value}
-                              
-      t := p^.paramlist;
+      if blockname <> nil then
+        begin
+        startoffset := 4; {extra parameter for return value}
+        t := blockname^.paramlist;
 {
       Fortran declared functions will have an extra parameter
       pushed that points to the function return value.
 }
-      if (proctable[blockref].calllinkage = fortrancall) and
-         (proctable[blockref].registerfunction = 0) and    
-         (p^.vartype <> noneindex) then
-        paramsize := paramsize + wordsize;
+        if (proctable[blockref].calllinkage = fortrancall) and
+           (proctable[blockref].registerfunction = 0) and    
+           (blockname^.vartype <> noneptr) then
+          paramsize := paramsize + wordsize;
 
-      i := bn + 1;
-      while i <= t do
-        begin
-        p := @(bigtable[i]);
-        if not p^.form then
+        while t <> nil do
           begin
-{
-          Non-Pascal declared routines will have reversed parameters.
-}
+  {
+            Non-Pascal declared routines will have reversed parameters.
+  }
           if (proctable[blockref].calllinkage = nonpascalcall) and 
             ((targetmachine = iAPX86) or (targetmachine = mc68000) or
              (targetmachine = i80386) or
              { (targetopsys = apollo) or }
              (targetmachine = ns32k) and (unixtarget = umax)) then
-            newoffset := blocksize + p^.offset
+            newoffset := blocksize + t^.offset
           else if (proctable[blockref].calllinkage = nonpascalcall) and 
                   (targetopsys = vms) then
-            newoffset := forcealign(p^.offset + startoffset, ptrsize, false)
+            newoffset := forcealign(t^.offset + startoffset, ptrsize, false)
           else {pascal2call/fortrancall}
-            newoffset := paramsize + blocksize - forcealign(p^.offset +
-                         p^.length, stackalign, false);
+            newoffset := paramsize + blocksize - forcealign(t^.offset +
+                         t^.length, stackalign, false);
           
           if (targetopsys = vms) and 
              (proctable[blockref].calllinkage = nonpascalcall) then
@@ -410,13 +394,10 @@ procedure fixupparamoffsets(endofdefs: boolean {last chance} );
             newoffset := newoffset + extreturnlinksize
           else newoffset := newoffset + returnlinksize;
 
-          p^.offset := newoffset;
-          if p^.namekind in [procparam, funcparam] then
-            i := p^.nextparamlink;
+          t^.offset := newoffset;
+          t := t^.next;
           end;
-        i := i + 1;
         end;
-
       end {with display};
   end {fixupparamoffsets} ;
 
@@ -433,7 +414,7 @@ procedure initregparams(var regparams: regparamstype);
   begin {initregparams}
   end {initregparams};
 
-procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
+procedure forcememoryparam(varlev: levelindex; paramptr: nameptr);
 
 {Register parameters must be assigned to the stack if it is referenced
  by a nested procedure.  
@@ -446,7 +427,7 @@ procedure forcememoryparam(varlev: levelindex; paramptr: entryptr);
   end; {forcememoryparam}
 
 
-function alignmentof(f: entryptr; {form to check}
+function alignmentof(f: formptr; {form to check}
                      packedresult: boolean {result is packed} ):
  alignmentrange;
 
@@ -480,7 +461,7 @@ procedure allocstdparam(form: types; var regparams: regparamstype;
     regid := 0;
   end {allocstdparam};
 
-procedure allocparam(paramptr: entryptr; {the param we are allocating}
+procedure allocparam(paramptr: nameptr; {the param we are allocating}
                      align: alignmentrange; {param alignment}
                      length: addressrange; {length of param}
                      var paramsize: addressrange; {if passed on stack}
@@ -536,7 +517,7 @@ procedure alloc(align: alignmentrange; {variable alignment}
     else overflowed := true;
   end; {alloc}
 
-procedure allocfunction(procptr: entryptr;
+procedure allocfunction(procptr: nameptr;
                         var blocksize: addressrange);
 
 { NOP for all codegens that predate 2023!
@@ -604,7 +585,7 @@ begin {initialblocksize}
   initialblocksize := 0;
 end {initialblocksize};
 
-function paramalloc(paramptr, typeptr: entryptr): allockind;
+function paramalloc(paramptr: nameptr;  typeptr: formptr): allockind;
 
 { MC68000 passes all params on the stack.
 }
@@ -613,7 +594,7 @@ function paramalloc(paramptr, typeptr: entryptr): allockind;
     paramalloc := normalalloc;
   end; {paramalloc}
 
-procedure getallocdata(form: entryptr; {type being allocated}
+procedure getallocdata(form: formptr; {type being allocated}
                        varkind: nametype; {type of field or var}
                        packedresult: boolean; {result goes in packed field}
                        spacelen: addressrange; {space consumed so far}
@@ -670,7 +651,7 @@ procedure getallocdata(form: entryptr; {type being allocated}
   end; {getallocdata}
 
 
-function arraysizeof(f: entryptr; {form to get size of}
+function arraysizeof(f: formptr; {form to get size of}
                      packedresult: boolean {set if packed } ): addressrange;
 
 { Returns the amount of storage needed to contain a value of the type
@@ -769,7 +750,7 @@ function roundpackedsize(spacesize: addressrange; {rounded space}
 
 
 
-procedure possibletemp(p:entryptr);
+procedure possibletemp(p: nameptr);
 
 {
     Purpose:
@@ -822,14 +803,14 @@ procedure possibletemp(p:entryptr);
 }
 
   var
-    f: entryptr; { for access to type id }
+    f: formptr; { for access to type id }
     localvar: localvartype; { for writing to file }
 
 
   begin {possibletemp}
     if tempvars < maxtrackvar then
       begin
-      f := @(bigtable[p^.vartype]);
+      f := p^.vartype;
       if ((f^.typ = reals) and not switcheverplus[doublereals]) or
          (switcheverplus[fpc68881] and (f^.typ in [reals, doubles])) or
          ((f^.typ in [bools, chars, ints, ptrs, scalars, subranges]) and
@@ -862,7 +843,7 @@ function forcealign(size: addressrange; {value to align}
     forcealign := size;
   end {forcealign} ;
 
-function lower(f: entryptr {form to check} ): integer;
+function lower(f: formptr {form to check} ): integer;
 
 { Returns the lower bound of "f".  This is meaningful only for
   scalar types.
@@ -876,7 +857,7 @@ function lower(f: entryptr {form to check} ): integer;
       else lower := 0;
   end {lower} ;
 
-function upper(f: entryptr {form to check} ): integer;
+function upper(f: formptr {form to check} ): integer;
 
 { Returns the upper bound of "f".  This is meaningful only for
   scalar types.
@@ -922,7 +903,7 @@ function bits(i: integer {value to find size of} ): integer;
       end;
   end {bits} ;
 
-function sizeof(f: entryptr; {Form to get size of}
+function sizeof(f: formptr; {Form to get size of}
                 packedresult: boolean {set if packed value} ): addressrange;
 
 { Returns the amount of storage needed to contain a value of the type
