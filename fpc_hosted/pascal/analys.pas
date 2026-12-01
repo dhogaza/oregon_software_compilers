@@ -1950,14 +1950,17 @@ procedure gettyp(follow: tokenset; {legal following symbols}
 { Process string type, a non-standard and (many of us think) ugly extension
   enthusiastically embraced by the unwashed masses of PC-land.
 
+  Length defaults to 255 characters.
+
   Productions:
 
-  string-type = "string" "[" constant "]".
+  string-type = "string" [ "[" constant "]" ].
 }
 
     var
       value: operand; {value returned by constant}
       t: formptr; {temp index for entering string type}
+      indexgiven: boolean; {default or specific string length?}
 
 
     begin {stringtyp}
@@ -1967,16 +1970,25 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         warn(nolbrackerr);
         gettoken
         end
-      else verifytoken(lbrack, nolbrackerr);
-      constant(follow + [rbrack], true, value);
-      if (value.typeptr <> intptr) or (value.cvalue.intvalue <= 0) or
-         (value.cvalue.intvalue > 255) then
-        begin
-        warnbefore(badstringindex);
-        resulttype := noneptr;
-        end
       else
         begin
+        if token = lbrack then
+          begin
+          gettoken;
+          indexgiven := true;
+          constant(follow + [rbrack], true, value);
+          if (value.typeptr <> intptr) or (value.cvalue.intvalue <= 0) or
+             (value.cvalue.intvalue > 255) then
+            begin
+            warnbefore(badstringindex);
+            resulttype := noneptr;
+            end;
+          end
+        else
+          begin
+          indexgiven := false;
+          value.cvalue.intvalue := 255;
+          end;
         enterform(subranges, t);
         with t^ do
           begin
@@ -2010,7 +2022,8 @@ procedure gettyp(follow: tokenset; {legal following symbols}
         warn(norbrackerr);
         gettoken
         end
-      else verifytoken(rbrack, norbrackerr);
+      else if indexgiven then
+         verifytoken(rbrack, norbrackerr);
     end {stringtyp} ;
 
 
