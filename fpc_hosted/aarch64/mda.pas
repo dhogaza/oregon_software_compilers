@@ -628,14 +628,6 @@ procedure allocpacked(align: alignmentrange; {variable alignment}
   if some space was left due to the allocation strategy.  This
   can be used to modify earlier fields for better access if
   desired.  
-
-  ***M68000***
-  Alignment is normally done bitwise, except when the resulting
-  field will cross a word boundary, in which case it is advanced
-  to the next boundary.  The alignment field is used only if the
-  field will cross a byte boundary but not a bit boundary.  This
-  is to make sure that no element of a packed array will split
-  a byte boundary
 }
 
   var
@@ -717,12 +709,6 @@ function arraysizeof(f: formptr; {form to get size of}
   specified by "f", with desired modifications to ease array accessing.
 
   "Packedresult" determines if the size is in bits or addressing units.
-
-  ***M68000***
-  If the result is packed, and the size is greater than an addressing
-  unit, the result is rounded up to an even unit.  If the size is not
-  greater than an addressing unit, it is rounded up to an even power of
-  two bits.
 }
 
   var
