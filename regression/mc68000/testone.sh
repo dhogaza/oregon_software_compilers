@@ -3,7 +3,7 @@
 libdir="$HOME/oregon_software_compilers/lib/$os"
 echo "--- testing $1 ---"
 . ./fileattrs.sh $1
-pushd m68k >/dev/null
+pushd versados >/dev/null
 if [[ "$type" == "pas" || "$type" == "nolib" || "$type" == "check" ]]; then
   if [[ "$type" == "check" ]]; then
     $pas68dir/pas2m68k $src/$1 --include=$lib --mac=$1 $2 $3

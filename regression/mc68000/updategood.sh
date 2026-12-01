@@ -3,7 +3,7 @@
 for f in $src/*.pas; do
     . ./fileattrs.sh $f
     echo "--- updating $base good files ---"
-    pushd m68k >/dev/null
+    pushd versados >/dev/null
     if [ -s "$base.out.diff" ]; then
       echo "making $base.out good"
       cp $base.out $base.out.good
