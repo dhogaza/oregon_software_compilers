@@ -1,8 +1,14 @@
--- ENTRIES TO HEAP
+-- SELF-HOSTING
 
-1, nextparamlink needs to be unkludged with this "nextparamlink + 1" nonsense removed,
-   Replace with true links.
- 
+   1. Maybe allow forward/external procedure definitions to redeclare the parameter
+      list as long as it is identical which means same param names and congruent types.
+
+   2. figure out how to organize files.  Probably self_hosted to match fpc_hosted with
+      the goal of getting rid of fpc_hosted.
+
+   3. implement simplified units to better share code between fpc and p2 as in the
+      compiler itself?
+
 -- PLAN
 
    1. add file and line no information for gcc so breakpoints can be set and
@@ -39,16 +45,6 @@
        clang: note: diagnostic msg: 
 
        ********************
-
-
-   2. Maybe allow forward/external procedure definitions to redeclare the parameter
-      list as long as it is identical which means same param names and congruent types.
-
-   3. figure out how to organize files.  Probably self_hosted to match fpc_hosted with
-      the goal of getting rid of fpc_hosted.
-
-   4. implement simplified units to better share code between fpc and p2 as in the
-      compiler itself?
 
 -- random stuff
 
