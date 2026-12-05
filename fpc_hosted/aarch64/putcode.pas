@@ -14,7 +14,7 @@ procedure closec;
 
 procedure write_inst(i: insttype);
 
-procedure write_nodes(firstnode, lastnode: nodeptr);
+procedure write_nodes(firstnode, lastnode: nodeptr; writeaddresses: boolean);
 
 procedure write_oprnd(o: oprndtype; sf: boolean);
 
@@ -33,6 +33,7 @@ var
   reg_shifts_text: array[reg_shifts] of packed array [1..3] of char;
   conds_text: array[conds] of packed array [1..2] of char;
   data_region: boolean;
+  pc: addressrange;
 
 { Since this doesn't have to run on a tiny 'ole computer like the
   PDP-11 this is an artifact of the old disk-caching implementation
@@ -879,13 +880,21 @@ begin
   end;
 end {write_oprnd};
 
-procedure write_node(p: nodeptr);
+procedure write_node(p: nodeptr; writeaddress: boolean);
 
 var
   i: oprnd_range;
   sep: char;
 
 begin {write_node}
+
+  if writeaddress and (p^.kind in [instnode, labeldeltanode]) then
+    begin
+    writehex(pc,8);
+    write(macfile, chr(9));
+    pc := pc + 4;
+    end;
+
   case p^.kind of
   instnode:
     begin
@@ -965,20 +974,20 @@ begin {write_node}
   end;
 end {write_node};
 
-procedure write_nodes(firstnode, lastnode: nodeptr);
+procedure write_nodes(firstnode, lastnode: nodeptr; writeaddresses:boolean);
   var stopnode: nodeptr;
 
 begin {write_nodes}
   stopnode := lastnode^.nextnode;
   repeat
-    write_node(firstnode);
+    write_node(firstnode, writeaddresses);
     firstnode := firstnode^.nextnode;
   until firstnode = stopnode;
 end {write_nodes};
 
 procedure putcode;
 begin
-  write_nodes(firstnode, lastnode);
+  write_nodes(firstnode, lastnode, switcheverplus[test]);
 end;
 
 procedure openc;
@@ -1067,6 +1076,7 @@ end;
 procedure initputcode;
 
 begin
+pc := 0;
 
   data_region := false;
 

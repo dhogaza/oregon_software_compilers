@@ -9105,7 +9105,7 @@ procedure codeone;
       begin
       dumppseudo(macfile);
       if keytable[key].first <> nil then
-        write_nodes(keytable[key].first, keytable[key].last);
+        write_nodes(keytable[key].first, keytable[key].last, false);
 {
       dumpstack;
 

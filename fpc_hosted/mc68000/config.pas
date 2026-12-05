@@ -60,6 +60,7 @@ type
 
   shortint = integer; {DRB fpc defaults to 8 bits}
   integer = longint; {DRB fpc defaults to 16 bits}
+  packeddataint = longint;
 
   regparamstype = record end;
 

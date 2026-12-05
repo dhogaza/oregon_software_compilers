@@ -102,7 +102,7 @@ const
   reversebytes = false; {if target/host byte-order is backwards}
   hostintlowbytefirst = true; {host integers have low order byte
                                at lowest address}
-  packinghightolow = true; {the first field to be packed goes in the
+  packinghightolow = false; {the first field to be packed goes in the
                             high order of the integer containing it}
   modworks = false; {true if host mod operator always returns positive number
                      as per the standard. Hashing algorithms in
@@ -306,7 +306,7 @@ const
   stackalign = 8; {alignment requirement for the stack}
   bitsperunit = 8; {bits per address unit}
   bitsperfileunit = 8; {bits per file allocation unit}
-  packingunit = 8; {maximum size used for packing}
+  packingunit = {8}4; {maximum size used for packing}
   maxbit = 31; {One less than "bits-per-word"}
   maxalign = 16; {largest alignment value possible}
   pdpalign = 2; {pdp-11 compatible alignment value}

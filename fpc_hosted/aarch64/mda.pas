@@ -636,9 +636,12 @@ procedure allocpacked(align: alignmentrange; {variable alignment}
 
   begin
     if spacesize mod bitsperunit + length > bitsperunit then
-      if spacesize mod (packingunit * bitsperunit) + length >
-         (packingunit * bitsperunit) then
+      if (align <= packingunit) and (spacesize mod (packingunit * bitsperunit) + length >
+         (packingunit * bitsperunit)) then
+begin
+writeln(spacesize, ' ', length, ' ', align);
         newspace := forcealign(spacesize, packingunit * bitsperunit, false)
+end
       else newspace := forcealign(spacesize, align, false)
     else newspace := spacesize;
     unusedspace := newspace > spacesize;
@@ -767,7 +770,7 @@ procedure packedstore(eltloc: addressrange; {rel address of this field}
         full := true;
         shiftdist := shiftdist - hostintsize * bitsperunit;
         end;
-      for i := 1 to hostintsize * bitsperunit - shiftdist - eltsize do
+      for i := 1 to shiftdist do
         val := val * 2;
       if full then pbuf2 := pbuf2 + val
       else pbuf1 := pbuf1 + val;

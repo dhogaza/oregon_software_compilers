@@ -164,7 +164,7 @@ procedure packedstore(eltloc: addressrange; {rel address of this field}
                       eltsize: addressrange; {size of this field}
                       baseloc: addressrange; {rel address of first buffer}
                       val: integer; {value to pack}
-                      var pbuf1, pbuf2: integer; {packed buffers}
+                      var pbuf1, pbuf2: packeddataint; {packed buffers}
                       var full: boolean {buffer 1 is full} );
 
 { This routine stores the value "val" as a packed field.  The field address,
@@ -691,7 +691,7 @@ procedure packedstore(eltloc: addressrange; {rel address of this field}
                       eltsize: addressrange; {size of this field}
                       baseloc: addressrange; {rel address of first buffer}
                       val: integer; {value to pack}
-                      var pbuf1, pbuf2: integer; {packed buffers}
+                      var pbuf1, pbuf2: packeddataint; {packed buffers}
                       var full: boolean {buffer 1 is full} );
 
 { This routine stores the value "val" as a packed field.  The field address,
