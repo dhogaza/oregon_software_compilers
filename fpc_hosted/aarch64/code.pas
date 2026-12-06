@@ -1096,6 +1096,7 @@ procedure checkinst(p: nodeptr);
 
 var
   i: oprnd_range;
+  alignment: unsignedint;
 
 begin {checkinst}
   for i := 1 to p^.oprnd_cnt do
@@ -1105,12 +1106,18 @@ begin {checkinst}
       compilerabort(inconsistent);
       end;
 
-  if (p^.inst.inst in [ldr, str]) and p^.inst.sf and
-     ((p^.oprnds[2].mode in
+  case p^.inst.inst of
+    ldr, str: alignment := 4 + ord(p^.inst.sf) * 4;
+    ldrsw: alignment := 4;
+    ldrh, strh: alignment := 2;
+    otherwise alignment := 1;
+    end;
+
+  if (p^.oprnds[2].mode in
        [unsigned_offset, signed_offset, abstract_offset, pre_index, post_index]) and
-     (p^.oprnds[2].index mod 8 <> 0) or
+     (p^.oprnds[2].index mod alignment <> 0) or
      (p^.oprnds[2].mode in [label_offset, dataref]) and
-     (p^.oprnds[2].labeloffset mod 8 <> 0)) then 
+     (p^.oprnds[2].labeloffset mod alignment <> 0) then 
     begin
     write('ldr/str not properly aligned');
     writeln(macfile, 'ldr/str not properly aligned ', p^.oprnds[2].mode);
@@ -2195,9 +2202,7 @@ function savereg(r: regindex; regenok: boolean {caller can handle regen}) : keyi
       begin
       if not found then
         savekey := stacktemp(long);
-      gen2(lastnode, buildinst(str, true, false),
-               settemp(long, reg_oprnd(r)),
-               savekey);
+      gen2(lastnode, strinst(long), settemp(long, reg_oprnd(r)), savekey);
       addtempsave(savekey, lastnode, lastnode);
       end;
     savereg := savekey;
@@ -2474,7 +2479,7 @@ procedure savedstkey(k: keyindex);
       if (mode = register) and regvalid and not regsaved and volatilereg(reg) and
          keytable[properreg].validtemp then
         begin
-        gen2(lastnode, buildinst(str, true, false), k, properreg);
+        gen2(lastnode, strinst(long), k, properreg);
         addtempsave(properreg, lastnode, lastnode);
         regsaved := true;
         end;
@@ -2747,7 +2752,7 @@ procedure makeaddressable(var k: keyindex; target: keyindex);
               if (kind <> instnode) or (inst.inst <> str) or (oprnds[1].reg <> reg) then
                 begin
                 keytable[properreg].tempflag := true;
-                gen2(lastnode, buildinst(ldr, true, false),
+                gen2(lastnode, ldrinst(long, false),
                      settemp(long, reg_oprnd(reg)),
                      properreg);
                 end;
@@ -2762,7 +2767,7 @@ procedure makeaddressable(var k: keyindex; target: keyindex);
         oprnd.reg2 := getreg(false);
         registers[reg] := registers[reg] - maxrefcount;
         recall_reg(oprnd.reg2, properreg2);
-        gen2(lastnode, buildinst(ldr, true, false),
+        gen2(lastnode, ldrinst(long, false),
              settemp(long, reg_oprnd(reg2)),
              properreg2);
         end
@@ -5617,8 +5622,8 @@ var
       end;
     if l = long then
       begin
-      gen2(lastnode, buildinst(ldr, true, false), regkeys[ip0], srcregkey);
-      gen2(lastnode, buildinst(str, true, false), regkeys[ip0], dstregkey);
+      gen2(lastnode, ldrinst(long, false), regkeys[ip0], srcregkey);
+      gen2(lastnode, strinst(long), regkeys[ip0], dstregkey);
       end;
   end {moveset};
       
@@ -5760,10 +5765,10 @@ begin {setarithmetic}
       end;
     if len  >= long then
       begin
-      gen2(lastnode, buildinst(ldr, true, false), temp0key, leftregkey);
-      gen2(lastnode, buildinst(ldr, true, false), temp1key, rightregkey);
+      gen2(lastnode, ldrinst(long, false), temp0key, leftregkey);
+      gen2(lastnode, ldrinst(long, false), temp1key, rightregkey);
       gen3(lastnode, buildinst(inst, true, false), temp0key, temp0key, temp1key);
-      gen2(lastnode, buildinst(str, true, false), temp0key, keyregkey);
+      gen2(lastnode, strinst(long), temp0key, keyregkey);
       end;
   end;
 end {setarithmetic};
@@ -6628,7 +6633,7 @@ procedure blockcodex;
         t1 := settemp(long, reg_oprnd(sl));
         t2 := settemp(long, index_oprnd(signed_offset, sl, -long, false));
         for i := 1 to levelspread - 1 do
-          gen2(lastnode, buildinst(ldr, true, false), t1, t2);
+          gen2(lastnode, ldrinst(long, false), t1, t2);
         end;
       end;
     p := newnode(lastnode, proclabelnode);
@@ -8464,7 +8469,7 @@ begin {casebranchx}
   keytable[t1].oprnd.lowbits := true;
   gen3(lastnode, buildinst(add, true, false), addresskey, addresskey, t1);
 
-  gen2(lastnode, buildinst(ldr, false, false), scratch,
+  gen2(lastnode, ldrinst(word, false), scratch,
        settemp(word, reg_offset_oprnd(addressreg, scratchreg, 2, xtw, false)));
   gen2(lastnode, buildinst(adr, true, false), addresskey,
        settemp(long, labeltarget_oprnd(baselabel)));

@@ -284,7 +284,7 @@ const
   setintbytes = 4; {maximum set size (bytes) to pass as int rather in const data}
   intalign = 4; {alignment for an integer}
   longintalign = 8; {alignment for int64/uint64}
-  shortintalign = 2; {alignment for a short integer}
+  shortintalign = 4; {alignment for a short integer}
 
   charsize = unitsize; {size of a character}
   charalign = unitsize; {alignment for a character}
