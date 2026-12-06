@@ -1,2 +1,6 @@
 type t expecting:   1  2  a  4  true b c
-  1  2  a  4  true b c
+got:   1  2  a  4  true b c
+type packedt expecting:   3  2  z  true -1  true x y
+got:   3  2  z true -1  true x y
+type esdtabentry expecting:  true 12345
+got:  true 12345
