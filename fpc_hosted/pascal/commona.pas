@@ -1090,12 +1090,10 @@ procedure conststructure(form: formptr; {form found for this constant}
     end {reversestructure} ;
 
 
-  procedure putcbuf(pbuf: pbufint; {buffer value to write}
-                    bytes: addressrange {bytes to write} );
+  procedure putcbuf1(bytes: addressrange {bytes to write} );
 
-{ Put "bytes" bytes of a packed buffer to the constant buffer.  If
-  there are more bytes specified than in an a packed buffer, empty bytes
-  are appended to the end.
+{ Put "bytes" bytes of pbuf1 to the constant buffer.  If there are more bytes specified
+  than have been stored in pbuf1 then zero bytes are appended to the end.
 }
 
     var
@@ -1104,10 +1102,10 @@ procedure conststructure(form: formptr; {form found for this constant}
       i: addressrange; {induction on "bytes"}
 
 
-    begin {putcbuf}
+    begin {putcbuf1}
       if emitflag then
         begin
-        kludge.pbuf := pbuf;
+        kludge.pbuf := pbuf1;
         datasize := min(bytes, packingunit);
         if reversebytes then
           reversestructure(kludge, packingunit * hostfileunits);
@@ -1119,7 +1117,7 @@ procedure conststructure(form: formptr; {form found for this constant}
             putcbyte(kludge.b[i]);
         for i := packingunit * hostfileunits + 1 to bytes do putcbyte(0);
         end;
-    end {putcbuf} ;
+    end {putcbuf1} ;
 
 
   procedure putcint(int: integer; {integer to write}
@@ -1226,7 +1224,7 @@ procedure conststructure(form: formptr; {form found for this constant}
         begin
         bytes := (curloc - baseloc + bitsperunit - 1) div bitsperunit;
         if packinghightolow then alignpartialbuf(pbuf1, bytes);
-        putcbuf(pbuf1, bytes);
+        putcbuf1(bytes);
         baseloc := ((baseloc + bitsperunit - 1) div bitsperunit + bytes) *
                    bitsperunit;
         curloc := baseloc;
@@ -1318,7 +1316,7 @@ procedure conststructure(form: formptr; {form found for this constant}
             begin
             bytes := (dataloc - baseloc + bitsperunit - 1) div bitsperunit;
             if packinghightolow then alignpartialbuf(pbuf1, bytes);
-            putcbuf(pbuf1, bytes);
+            putcbuf1(bytes);
             baseloc := ((dataloc + bitsperunit - 1) div bitsperunit) *
                        bitsperunit;
             curloc := baseloc;
@@ -1330,7 +1328,7 @@ procedure conststructure(form: formptr; {form found for this constant}
 
         if full then
           begin {we write out the lower buffer}
-          putcbuf(pbuf1, hostintsize);
+          putcbuf1(hostintsize);
           pbuf1 := pbuf2;
           pbuf2 := 0;
           baseloc := baseloc + hostintsize * bitsperunit;
@@ -1356,7 +1354,7 @@ procedure conststructure(form: formptr; {form found for this constant}
           begin
           bytes := (vloc - baseloc + bitsperunit - 1) div bitsperunit;
           if packinghightolow then alignpartialbuf(pbuf1, bytes);
-          putcbuf(pbuf1, bytes);
+          putcbuf1(bytes);
           pbuf1 := 0;
           end
         else putcint(0, vloc - curloc);
