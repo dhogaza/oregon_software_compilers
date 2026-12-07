@@ -7315,7 +7315,7 @@ var
 procedure movstructx;
 
 begin {movstructx}
-  if keytable[left].packedaccess then
+  if keytable[left].packedaccess or keytable[right].packedaccess then
     movintptrx
   else
     begin
