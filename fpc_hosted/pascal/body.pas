@@ -2947,7 +2947,6 @@ procedure setnowunpacking(packedflag: boolean; {packed structure?}
 
 
   begin {setnowunpacking}
-{writeln(offset mod alignmentof(resulttype, true));}
     nowunpacking := packedflag and ((offset mod alignmentof(resulttype, true) <> 0) or
                     ((offset + sizeof(resulttype, true)) mod bitsperunit <> 0));
   end {setnowunpacking} ;
