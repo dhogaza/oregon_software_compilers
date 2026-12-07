@@ -97,10 +97,12 @@
 	bfi	x14,x15,12,3
 	strh	w14,[x28,.L32767+24@PAGEOFF]
 # Line: 20, Stmt: 0
-	mov	w16,4
-	str	w16,[x28,.L32767+28@PAGEOFF]
+	mov	x15,4
+	ldr	x14,[x28,.L32767+24@PAGEOFF]
+	bfi	x14,x15,15,32
+	str	x14,[x28,.L32767+24@PAGEOFF]
 # Line: 21, Stmt: 0
-	ldrsb	w27,[x28,.L32767+32@PAGEOFF]
+	ldrsb	w27,[x28,.L32767+30@PAGEOFF]
 	ldrh	w15,[x28,.L32767+24@PAGEOFF]
 	bfi	x15,x27,11,1
 	strh	w15,[x28,.L32767+24@PAGEOFF]
@@ -187,7 +189,8 @@
 	mov	x1,14
 	mov	x2,x1
 	bl	_p_wts_o 
-	ldrsw	x0,[x28,.L32767+28@PAGEOFF]
+	ldr	x0,[x28,.L32767+24@PAGEOFF]
+	sbfx	x0,x0,15,32
 	mov	x1,12
 	bl	_p_wti_o 
 	bl	_p_wtln_o 
@@ -264,7 +267,8 @@
 	ldrh	w27,[x28,.L32767+24@PAGEOFF]
 	sbfx	x27,x27,12,3
 	add	w0,w27,w27
-	ldrsw	x28,[x28,.L32767+28@PAGEOFF]
+	ldr	x28,[x28,.L32767+24@PAGEOFF]
+	sbfx	x28,x28,15,32
 	add	w0,w0,w28
 	mov	x1,12
 	bl	_p_wti_o 
@@ -667,7 +671,7 @@ _main:
 # Line: 110, Stmt: 0
 	adrp	x15,.L32767@PAGE
 	mov	w16,1
-	strb	w16,[x15,.L32767+32@PAGEOFF]
+	strb	w16,[x15,.L32767+30@PAGEOFF]
 # Line: 111, Stmt: 0
 	bl	.P1  // p
 # Line: 112, Stmt: 0
