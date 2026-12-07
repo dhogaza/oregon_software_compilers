@@ -60,8 +60,9 @@ type
                  pcix, inix86, inix286, MSxenix, umax, atxenix, ultrix,
                  morebsd, NEC, uspare5, uspare6, linux, darwin, last_host);
 
-  shortint = integer; {DRB fpc defaults to 8 bits}
-  integer = longint; {DRB fpc defaults to 16 bits}
+  shortint = integer; {fpc defaults to 8 bits}
+  integer = longint; {fpc defaults to 16 bits}
+  pbufint = uint64; {for buffering packed constants}
 
 const
   scanalys = true; {phases scan and analys run together if 'true'}
@@ -306,7 +307,7 @@ const
   stackalign = 8; {alignment requirement for the stack}
   bitsperunit = 8; {bits per address unit}
   bitsperfileunit = 8; {bits per file allocation unit}
-  packingunit = {8}4; {maximum size used for packing}
+  packingunit = 8; {maximum size used for packing}
   maxbit = 31; {One less than "bits-per-word"}
   maxalign = 16; {largest alignment value possible}
   pdpalign = 2; {pdp-11 compatible alignment value}

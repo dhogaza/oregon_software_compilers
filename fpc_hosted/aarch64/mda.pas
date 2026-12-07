@@ -157,7 +157,7 @@ procedure packedstore(eltloc: addressrange; {rel address of this field}
                       eltsize: addressrange; {size of this field}
                       baseloc: addressrange; {rel address of first buffer}
                       val: integer; {value to pack}
-                      var pbuf1, pbuf2: integer; {packed buffers}
+                      var pbuf1, pbuf2: pbufint; {packed buffers}
                       var full: boolean {buffer 1 is full} );
 
 { This routine stores the value "val" as a packed field.  The field address,
@@ -638,10 +638,7 @@ procedure allocpacked(align: alignmentrange; {variable alignment}
     if spacesize mod bitsperunit + length > bitsperunit then
       if (align <= packingunit) and (spacesize mod (packingunit * bitsperunit) + length >
          (packingunit * bitsperunit)) then
-begin
-writeln(spacesize, ' ', length, ' ', align);
         newspace := forcealign(spacesize, packingunit * bitsperunit, false)
-end
       else newspace := forcealign(spacesize, align, false)
     else newspace := spacesize;
     unusedspace := newspace > spacesize;
@@ -739,7 +736,7 @@ procedure packedstore(eltloc: addressrange; {rel address of this field}
                       eltsize: addressrange; {size of this field}
                       baseloc: addressrange; {rel address of first buffer}
                       val: integer; {value to pack}
-                      var pbuf1, pbuf2: integer; {packed buffers}
+                      var pbuf1, pbuf2: pbufint; {packed buffers}
                       var full: boolean {buffer 1 is full} );
 
 { This routine stores the value "val" as a packed field.  The field address,
