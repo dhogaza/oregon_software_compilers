@@ -96,7 +96,7 @@
 	add	x14,sp,0
 	add	x14,x14,w15, sxtw 0
 	lsr	w16,w0,w15
-	ands	w16,w16,1
+	ands	wzr,w16,1
 	cset	w13,ne
 	strb	w13,[x14,24]
 	add	w15,w15,1
@@ -121,7 +121,7 @@
 	add	x14,sp,-8
 	add	x14,x14,w15, sxtw 0
 	lsr	w16,w0,w15
-	ands	w16,w16,1
+	ands	wzr,w16,1
 	cset	w13,ne
 	strb	w13,[x14,24]
 	add	w15,w15,1
@@ -182,31 +182,31 @@ main:
 	ldrb	w15,[x22,:lo12:.L32767+24]
 	ldrb	w14,[x22,:lo12:.L32767+25]
 	cmp	w15,w14
-	cset	w26,eq
+	cset	w15,eq
+	strb	w15,[x22,:lo12:.L32767+48]
 # Line: 58, Stmt: 0
 	ldrb	w15,[x22,:lo12:.L32767+24]
 	cmp	w15,w14
-	cset	w25,eq
+	cset	w15,eq
+	strb	w15,[x22,:lo12:.L32767+49]
 # Line: 59, Stmt: 0
 	movz	x16,18
 	ldrh	w15,[x22,:lo12:.L32767+30]
 	bics	xzr,x15,x16
-	cset	w24,eq
+	cset	w23,eq
 # Line: 60, Stmt: 0
 	ldrh	w15,[x22,:lo12:.L32767+30]
 	mov	x14,18
 	bics	xzr,x14,x15
-	cset	w23,eq
+	cset	w26,eq
 # Line: 61, Stmt: 0
 	mov	x15,18
 	ands	w16,w15,2
-	cset	w15,ne
-	strb	w15,[x22,:lo12:.L32767+52]
+	cset	w24,ne
 # Line: 62, Stmt: 0
 	mov	x15,18
 	ands	w16,w15,4
-	cset	w15,ne
-	strb	w15,[x22,:lo12:.L32767+53]
+	cset	w25,ne
 	ldr	x15,[x29,-64]
 	add	w28,w28,1
 	cmp	w28,650
