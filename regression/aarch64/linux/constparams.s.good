@@ -4,7 +4,8 @@
 	.section	.rodata
 	.align 12
 .L32766:
-	.byte	0x03,0x78,0x79,0x7A,0x00,0x03,0x61,0x62,0x63,0x00
+	.byte	0x03,0x78,0x79,0x7A,0x00,0x03,0x61,0x62,0x63,0x00,0x03,0x61
+	.byte	0x62,0x63,0x00,0x03,0x64,0x65,0x66,0x00
 	.text
 	.align 2
 #
@@ -14,8 +15,8 @@
 	sub	sp,sp,32
 	stp	x30,x29,[sp,16]
 	add	x29,sp,16
-# Line: 5, Stmt: 1
-# Line: 6, Stmt: 2
+# Line: 7, Stmt: 1
+# Line: 8, Stmt: 2
 	str	x0,[x29,-8]
 	ldr	x15,[x29,-8]
 	add	x0,x15,xzr
@@ -37,8 +38,8 @@
 	sub	sp,sp,48
 	stp	x30,x29,[sp,24]
 	add	x29,sp,24
-# Line: 11, Stmt: 1
-# Line: 12, Stmt: 2
+# Line: 13, Stmt: 1
+# Line: 14, Stmt: 2
 	str	x0,[x29,-8]
 	sub	w15,w1,w1
 	ldr	x14,[x29,-8]
@@ -59,14 +60,57 @@
 	sub	sp,sp,32
 	stp	x30,x29,[sp,16]
 	add	x29,sp,16
-# Line: 16, Stmt: 1
-# Line: 17, Stmt: 2
+# Line: 18, Stmt: 1
+# Line: 19, Stmt: 2
 	mov	x1,12
 	bl	_p_wti_o 
 	bl	_p_wtln_o 
 .L4:
 	ldp	x30,x29,[sp,16]
 	add	sp,sp,32
+	ret
+	.text
+	.align 2
+#
+##	p3
+#
+.P4:
+	sub	sp,sp,80
+	stp	x30,x29,[sp,56]
+	add	x29,sp,56
+	stp	x27,x28,[x29,-16]
+	stp	x25,x26,[x29,-32]
+# Line: 24, Stmt: 1
+	mov	x25,x0
+	mov	x27,x2
+	mov	x26,x1
+# Line: 25, Stmt: 2
+	str	x3,[x29,-40]
+	mov	x28,x27
+.L8:
+	cmp	w28,w3
+	b.gt	.L7
+# Line: 25, Stmt: 0
+	sub	w15,w28,w27
+	str	x15,[x29,-48]
+	ldrb	w0,[x25, w15, sxtw]
+	mov	x1,2
+	bl	_p_wtc_o 
+	ldr	x15,[x29,-48]
+	ldrb	w0,[x26, w15, sxtw]
+	mov	x1,1
+	bl	_p_wtc_o 
+	ldr	x3,[x29,-40]
+	adds	w28,w28,1
+	b.vc	.L8
+.L7:
+# Line: 26, Stmt: 0
+	bl	_p_wtln_o 
+.L5:
+	ldp	x27,x28,[x29,-16]
+	ldp	x25,x26,[x29,-32]
+	ldp	x30,x29,[sp,56]
+	add	sp,sp,80
 	ret
 	.text
 	.align 2
@@ -78,21 +122,46 @@ main:
 	stp	x30,x29,[sp,-16]!
 	add	x29,sp,xzr
 	bl	_p_initio 
-# Line: 20, Stmt: 1
-# Line: 21, Stmt: 0
+# Line: 29, Stmt: 1
+# Line: 30, Stmt: 0
 	adrp	x15,.L32766
 	add	x0,x15,:lo12:.L32766
 	bl	.P1  // p
-# Line: 22, Stmt: 0
+# Line: 31, Stmt: 0
 	adrp	x15,.L32766
 	add	x0,x15,:lo12:.L32766+6
 	mov	x1,1
 	mov	x2,3
 	bl	.P2  // p1
-# Line: 23, Stmt: 0
+# Line: 32, Stmt: 0
 	mov	x0,42
 	bl	.P3  // p2
-.L5:
+# Line: 33, Stmt: 0
+	adrp	x15,.L32767
+	adrp	x13,.L32766
+	add	x14,x13,:lo12:.L32766+11
+	add	x13,x15,:lo12:.L32767+24
+	ldrb	w16,[x14],1
+	strb	w16,[x13],1
+	ldrb	w16,[x14],1
+	strb	w16,[x13],1
+	ldrb	w16,[x14],1
+	strb	w16,[x13],1
+# Line: 34, Stmt: 0
+	adrp	x13,.L32766
+	add	x14,x13,:lo12:.L32766+16
+	add	x13,x15,:lo12:.L32767+28
+	ldrh	w17,[x14],2
+	strh	w17,[x13],2
+	ldrb	w17,[x14],1
+	strb	w17,[x13],1
+# Line: 35, Stmt: 0
+	add	x0,x15,:lo12:.L32767+24
+	add	x1,x15,:lo12:.L32767+28
+	mov	x2,1
+	mov	x3,3
+	bl	.P4  // p3
+.L9:
 	ldp	x30,x29,[sp],16
 	ret
-	.comm	.L32767,24,12
+	.comm	.L32767,32,12

@@ -832,17 +832,16 @@
 	bl	_p_define 
 .L32717:
 	ldr	x15,[x29,-24]
-	ldr	x14,[x15,8]
-	ands	wzr,w14,2
-	b.eq	.L10
+	ldr	x15,[x15,8]
+	tbz	x15,1,.L10
 .L11:
 # Line: 235, Stmt: 0
 	b	.L32763
 .L10:
 # Line: 236, Stmt: 0
-	ldr	x14,[x15,8]
-	ands	wzr,w14,4
-	b.eq	.L12
+	ldr	x15,[x29,-24]
+	ldr	x15,[x15,8]
+	tbz	x15,2,.L12
 .L13:
 # Line: 238, Stmt: 0
 	adrp	x26,.L32767
@@ -863,8 +862,7 @@
 	bl	_p_define 
 .L32716:
 	ldr	x26,[x26,8]
-	ands	wzr,w26,2
-	b.ne	.L16
+	tbnz	x26,1,.L16
 .L17:
 # Line: 240, Stmt: 0
 	adrp	x26,.L32767+20480
@@ -893,8 +891,7 @@
 	bl	_p_define 
 .L32715:
 	ldr	x27,[x26,8]
-	ands	wzr,w27,2
-	b.eq	.L19
+	tbz	x27,1,.L19
 .L20:
 # Line: 248, Stmt: 0
 	b	.L32763
@@ -1024,8 +1021,7 @@
 	and	x17,x15,7
 	ldrb	w16,[x12, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.eq	.L34
+	tbz	x16,0,.L34
 .L35:
 # Line: 284, Stmt: 0
 	adrp	x12,.L32767
@@ -1203,12 +1199,10 @@
 # Line: 328, Stmt: 0
 	add	x22,x23,:lo12:.L32767+24
 	add	x14,x15,792
-	ldr	w16,[x22],4
-	str	w16,[x14],4
-	ldr	w16,[x22],4
-	str	w16,[x14],4
-	ldr	w16,[x22],4
-	str	w16,[x14],4
+	ldr	x16,[x22],8
+	str	x16,[x14],8
+	ldr	w17,[x22],4
+	str	w17,[x14],4
 # Line: 329, Stmt: 0
 	ldr	x16,[x29,32]
 	str	x16,[x15,808]
@@ -1305,35 +1299,36 @@
 .L32703:
 	adrp	x27,.L32767
 	ldr	x15,[x29,-32]
-	ldr	x14,[x15]
-	ldrb	w14,[x14]
+	ldr	x15,[x15]
+	ldrb	w15,[x15]
 	add	x27,x27,:lo12:.L32767+720
-	asr	x16,x14,3
-	and	x17,x14,7
+	asr	x16,x15,3
+	and	x17,x15,7
 	ldrb	w16,[x27, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.eq	.L67
+	tbz	x16,0,.L67
 .L68:
 # Line: 363, Stmt: 0
 	ldrsw	x27,[x28,:lo12:.L32767+44]
-	adrp	x13,.L32767
-	add	x14,x13,:lo12:.L32767
-	add	x27,x14,w27, sxtw 0
-	ldr	x14,[x15]
-	ldrb	w13,[x14]
+	adrp	x14,.L32767
+	add	x15,x14,:lo12:.L32767
+	add	x27,x15,w27, sxtw 0
+	ldr	x15,[x29,-32]
+	ldr	x15,[x15]
+	ldrb	w14,[x15]
 	mov	w16,4294967264
-	add	w14,w13,w16
-	strb	w14,[x27,23]
+	add	w15,w14,w16
+	strb	w15,[x27,23]
 	b	.L65
 .L67:
 # Line: 364, Stmt: 0
 	ldrsw	x27,[x28,:lo12:.L32767+44]
-	adrp	x13,.L32767
-	add	x14,x13,:lo12:.L32767
-	add	x27,x14,w27, sxtw 0
-	ldr	x14,[x15]
-	ldrb	w16,[x14]
+	adrp	x14,.L32767
+	add	x15,x14,:lo12:.L32767
+	add	x27,x15,w27, sxtw 0
+	ldr	x15,[x29,-32]
+	ldr	x15,[x15]
+	ldrb	w16,[x15]
 	strb	w16,[x27,23]
 .L65:
 # Line: 366, Stmt: 0
@@ -1354,8 +1349,7 @@
 	and	x17,x15,7
 	ldrb	w16,[x27, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.ne	.L63
+	tbnz	x16,0,.L63
 .L69:
 # Line: 368, Stmt: 0
 	adrp	x27,.L32767
@@ -1413,8 +1407,7 @@
 	and	x17,x27,7
 	ldrb	w16,[x28, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.ne	.L61
+	tbnz	x16,0,.L61
 .L58:
 .L72:
 	ldp	x27,x28,[x29,-16]
@@ -1456,8 +1449,7 @@
 	and	x17,x15,7
 	ldrb	w16,[x14, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.ne	.L76
+	tbnz	x16,0,.L76
 .L74:
 .L77:
 	ldp	x30,x29,[sp,16]
@@ -1652,23 +1644,23 @@
 	stp	x30,x29,[sp,56]
 	add	x29,sp,56
 	stp	x27,x28,[x29,-16]
-	str	x26,[x29,-24]
+	stp	x25,x26,[x29,-32]
 # Line: 443, Stmt: 1
 # Line: 444, Stmt: 0
 	mov	x28,xzr
 # Line: 445, Stmt: 0
 	adrp	x27,.L32767
 	ldr	x15,[x27,:lo12:.L32767+8]
-	str	x15,[x29,-32]
+	str	x15,[x29,-40]
 	ldr	x14,[x15,8]
 	tbnz	x14,0,.L32694
 	add	x0,x27,:lo12:.L32767+8
 	bl	_p_define 
 .L32694:
-	ldr	x15,[x29,-32]
-	ldr	x14,[x15]
-	ldrb	w14,[x14]
-	cmp	w14,91
+	ldr	x15,[x29,-40]
+	ldr	x15,[x15]
+	ldrb	w15,[x15]
+	cmp	w15,91
 	b.ne	.L97
 .L98:
 # Line: 445, Stmt: 0
@@ -1677,60 +1669,60 @@
 	b	.L99
 .L97:
 # Line: 446, Stmt: 0
-	ldr	x26,[x15]
-	ldrb	w26,[x26]
-	cmp	w26,93
+	ldr	x26,[x29,-40]
+	ldr	x15,[x26]
+	ldrb	w15,[x15]
+	cmp	w15,93
 	b.ne	.L100
 .L101:
 # Line: 446, Stmt: 0
-	adrp	x26,.L32767+20480
+	adrp	x25,.L32767+20480
 	mov	w16,1
-	strb	w16,[x26,:lo12:.L32767+24296]
+	strb	w16,[x25,:lo12:.L32767+24296]
 	b	.L99
 .L100:
 # Line: 447, Stmt: 0
-	ldr	x26,[x15]
-	ldrb	w26,[x26]
-	cmp	w26,61
+	ldr	x25,[x26]
+	ldrb	w25,[x25]
+	cmp	w25,61
 	b.ne	.L102
 .L103:
 # Line: 447, Stmt: 0
-	adrp	x26,.L32767
+	adrp	x25,.L32767
 	mov	w16,1
-	strb	w16,[x26,:lo12:.L32767+785]
+	strb	w16,[x25,:lo12:.L32767+785]
 	b	.L99
 .L102:
 # Line: 448, Stmt: 0
-	ldr	x26,[x15]
-	ldrb	w26,[x26]
-	cmp	w26,59
+	ldr	x25,[x26]
+	ldrb	w25,[x25]
+	cmp	w25,59
 	b.ne	.L104
 .L105:
 # Line: 448, Stmt: 0
-	adrp	x26,.L32767
-	strb	wzr,[x26,:lo12:.L32767+785]
+	adrp	x25,.L32767
+	strb	wzr,[x25,:lo12:.L32767+785]
 	b	.L99
 .L104:
 # Line: 449, Stmt: 0
-	ldr	x26,[x15]
-	ldrb	w26,[x26]
-	cmp	w26,37
+	ldr	x25,[x26]
+	ldrb	w25,[x25]
+	cmp	w25,37
 	b.ne	.L106
 .L107:
-	adrp	x26,.L32767
+	adrp	x25,.L32767
 .L96:
 # Line: 449, Stmt: 0
-	ldr	x14,[x26,:lo12:.L32767+8]
-	str	x14,[x29,-48]
-	ldr	x13,[x14,8]
-	tbnz	x13,0,.L32693
-	add	x0,x26,:lo12:.L32767+8
+	ldr	x15,[x25,:lo12:.L32767+8]
+	str	x15,[x29,-56]
+	ldr	x14,[x15,8]
+	tbnz	x14,0,.L32693
+	add	x0,x25,:lo12:.L32767+8
 	bl	_p_define 
 .L32693:
-	ldr	x15,[x29,-48]
+	ldr	x15,[x29,-56]
 	ldr	x15,[x15,8]
-	ands	xzr,x15,4
-	b.ne	.L99
+	tbnz	x15,2,.L99
 .L108:
 # Line: 449, Stmt: 0
 	bl	.P6  // copy_char
@@ -1738,9 +1730,9 @@
 	b	.L99
 .L106:
 # Line: 450, Stmt: 0
-	ldr	x26,[x15]
-	ldrb	w26,[x26]
-	cmp	w26,58
+	ldr	x25,[x26]
+	ldrb	w25,[x25]
+	cmp	w25,58
 	b.ne	.L99
 .L109:
 # Line: 452, Stmt: 0
@@ -1748,38 +1740,38 @@
 # Line: 453, Stmt: 0
 	mov	x28,1
 # Line: 454, Stmt: 0
-	ldr	x26,[x27,:lo12:.L32767+8]
-	ldr	x15,[x26,8]
+	ldr	x25,[x27,:lo12:.L32767+8]
+	ldr	x15,[x25,8]
 	tbnz	x15,0,.L32692
 	add	x0,x27,:lo12:.L32767+8
 	bl	_p_define 
 .L32692:
-	ldr	x26,[x26]
-	ldrb	w26,[x26]
-	cmp	w26,61
+	ldr	x25,[x25]
+	ldrb	w25,[x25]
+	cmp	w25,61
 	b.ne	.L110
 .L111:
 # Line: 456, Stmt: 0
-	adrp	x26,.L32767+20480
-	ldrsb	w26,[x26,:lo12:.L32767+24298]
-	cbnz	w26,.L112
+	adrp	x25,.L32767+20480
+	ldrsb	w25,[x25,:lo12:.L32767+24298]
+	cbnz	w25,.L112
 .L113:
 # Line: 456, Stmt: 0
-	adrp	x26,.L32767+20480
-	ldr	x26,[x26,:lo12:.L32767+24288]
+	adrp	x25,.L32767+20480
+	ldr	x25,[x25,:lo12:.L32767+24288]
 	mov	x15,2
-	ldrh	w14,[x26]
+	ldrh	w14,[x25]
 	bfi	x14,x15,14,2
-	strh	w14,[x26]
+	strh	w14,[x25]
 .L112:
 # Line: 457, Stmt: 0
 	bl	.P6  // copy_char
 	b	.L99
 .L110:
 # Line: 459, Stmt: 0
-	adrp	x26,.L32767
+	adrp	x25,.L32767
 	mov	w16,1
-	strb	w16,[x26,:lo12:.L32767+785]
+	strb	w16,[x25,:lo12:.L32767+785]
 .L99:
 # Line: 461, Stmt: 0
 	cbnz	w28,.L114
@@ -1789,7 +1781,7 @@
 .L95:
 .L114:
 	ldp	x27,x28,[x29,-16]
-	ldr	x26,[x29,-24]
+	ldp	x25,x26,[x29,-32]
 	ldp	x30,x29,[sp,56]
 	add	sp,sp,80
 	ret
@@ -1825,8 +1817,7 @@
 	cbnz	w15,.L118
 	ldr	x15,[x29,-32]
 	ldr	x15,[x15,8]
-	ands	wzr,w15,2
-	b.ne	.L118
+	tbnz	x15,1,.L118
 .L119:
 # Line: 475, Stmt: 0
 	add	x13,x28,:lo12:.L32767+688
@@ -1850,8 +1841,7 @@
 	and	x17,x14,7
 	ldrb	w16,[x13, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.eq	.L121
+	tbz	x16,0,.L121
 .L122:
 # Line: 475, Stmt: 0
 	bl	.P9  // identifier
@@ -1865,8 +1855,7 @@
 	and	x17,x14,7
 	ldrb	w16,[x13, x16]
 	asr	x16,x16,x17
-	ands	x16,x16,1
-	b.eq	.L124
+	tbz	x16,0,.L124
 .L125:
 # Line: 476, Stmt: 0
 	bl	.P10  // number
@@ -2152,12 +2141,14 @@
 	add	x14,x15,w25, sxtw 0
 	add	x14,x14,792
 	sub	x13,x29,80
-	mov	x16,26
-.L32688:
+	ldr	x16,[x14],8
+	str	x16,[x13],8
+	ldr	x16,[x14],8
+	str	x16,[x13],8
+	ldr	x16,[x14],8
+	str	x16,[x13],8
 	ldrh	w17,[x14],2
 	strh	w17,[x13],2
-	subs	x16,x16,2
-	cbnz	x16,.L32688
 	sub	x0,x29,80
 	bl	.P16  // print_entri
 # Line: 566, Stmt: 0
@@ -2173,12 +2164,10 @@
 	add	x11,x12,w13, sxtw 0
 	add	x11,x11,792
 	add	x14,x14,792
-	ldr	w16,[x11],4
-	str	w16,[x14],4
-	ldr	w16,[x11],4
-	str	w16,[x14],4
-	ldr	w16,[x11],4
-	str	w16,[x14],4
+	ldr	x16,[x11],8
+	str	x16,[x14],8
+	ldr	w17,[x11],4
+	str	w17,[x14],4
 # Line: 569, Stmt: 0
 	add	x15,x15,w25, sxtw 0
 	add	x14,x12,w13, sxtw 0
