@@ -450,6 +450,7 @@ procedure opens;
 
     var
       fpc_filename: string;
+      i: 0..filenamelen;
 
     begin {FileExists}
       if addprefix then fpc_filename := trim(prefix) + trim(filename)
@@ -459,11 +460,18 @@ procedure opens;
       reset(source[sourcelevel]);
       if (ioresult <> 0) then
         begin
-        assign(source[sourcelevel], fpc_filename + DefExt);
+        fpc_filename := fpc_filename + DefExt;
+        assign(source[sourcelevel], fpc_filename);
         reset(source[sourcelevel]);
         end;
       {$I}
-      FileExists := (ioresult = 0);
+      if ioresult = 0 then
+        begin
+        FileExists := true;
+        for i := 1 to ord(fpc_filename[0]) do filename[i] := fpc_filename[i];
+        for i := ord(fpc_filename[0]) + 1 to filenamelen do filename[i] := ' ';
+        filename_length := ord(fpc_filename[0]);
+        end;
     end {FileExists} ;
 
 
@@ -1613,7 +1621,6 @@ procedure scantoken;
             savebuf := currentbuf;
             linepos := inputbufsize; {force reading of a new line}
             end;
-          filename_length := newfilename_length;
           loginputfilename;
           baseline[sourcelevel] := lastline - nexttoken.baseline -
                                    ord(endofline);

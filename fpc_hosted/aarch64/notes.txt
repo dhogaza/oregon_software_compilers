@@ -11,13 +11,7 @@
 
 -- PLAN
 
-   1. add file and line no information for gcc so breakpoints can be set and
-      backtraces executed.
-
-      walk file remember list issuing .file directives.  This is done but
-      doesn't handle include names, which is annoying for walkback.
-
-      Add cfi info: startproc, endproc, reg save/restore
+   1.  Add cfi info: startproc, endproc, reg save/restore
 
    1a. Figure out how to make it work under darwin.  Plugin for P2?
 
