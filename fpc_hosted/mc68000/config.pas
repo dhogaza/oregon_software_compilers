@@ -448,6 +448,7 @@ type
   unsignedword = word;
 
   targetint = integer;
+  pbufint = integer;
 
   realarray = packed array [1..maxrealwords] of unsignedword;
 

@@ -450,7 +450,7 @@ procedure opens;
 
     var
       fpc_filename: string;
-      i: 0..filenamelen;
+      i: 1..filenamelen;
 
     begin {FileExists}
       if addprefix then fpc_filename := trim(prefix) + trim(filename)
@@ -531,12 +531,18 @@ procedure opennext;
         reset(source[sourcelevel]);
         end;
       {$I}
-      if ioresult <> 0 then
-      begin
+      if ioresult = 0 then
+        begin
+        for i := 1 to ord(fpc_filename[0]) do filename[i] := fpc_filename[i];
+        for i := ord(fpc_filename[0]) + 1 to filenamelen do filename[i] := ' ';
+        filename_length := ord(fpc_filename[0]);
+        end
+      else
+        begin
         write('Can''t open source file ''');
         writeln(trim(filename), '''');
         halt();
-      end;
+        end;
     end;
   end {opennext} ;
 
