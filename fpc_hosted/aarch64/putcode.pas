@@ -597,7 +597,8 @@ procedure writeproclabel(procn: proctableindex);
 
       if switcheverplus[walkback] then
         begin
-        currentfilenumber := filenumber(proctable[blockref].fileindex);
+        if proctable[blockref].fileindex <> 0 then
+          currentfilenumber := filenumber(proctable[blockref].fileindex);
         writeln(macfile,chr(9),'.loc ', currentfilenumber:2, ' ',
                 proctable[blockref].line - lineoffset:1, ' ', 0);
         end;
