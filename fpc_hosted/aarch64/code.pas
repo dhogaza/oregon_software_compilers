@@ -2748,8 +2748,10 @@ procedure makeaddressable(var k: keyindex; target: keyindex);
   {
         recall_reg(reg, properreg);
   }
+            {DRB This needs to be done as a peephole optimization}
             with lastnode^ do
-              if (kind <> instnode) or (inst.inst <> str) or (oprnds[1].reg <> reg) then
+              if (kind <> instnode) or (inst.inst <> str) or (oprnds[1].reg <> reg) or
+                 not equivoprnd(oprnds[2], keytable[properreg].oprnd)  then
                 begin
                 keytable[properreg].tempflag := true;
                 gen2(lastnode, ldrinst(long, false),
