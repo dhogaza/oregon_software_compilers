@@ -6192,19 +6192,28 @@ procedure eolneofx(whichbit: integer {mask to choose condition bit} );
 
 var
   power2key, bufferptrkey: keyindex;
+  jumpcond: conds;
 
-begin
+begin {eolneofx}
   address(left, 0);
   loadreg(left, 0);
   bufferptrkey := settemp(long, index_oprnd(unsigned_offset, keytable[left].oprnd.reg,
                           ptrsize, false));
   loadreg(bufferptrkey, regkeys[zero]);
-  if (pseudobuff.op = jumpt) then
-    gentbnzcond(lastnode, ne, true, bufferptrkey, whichbit, pseudobuff.oprnds[1], true)
+  if (pseudobuff.op in [jumpt, jumpf]) then
+    begin
+    if pseudobuff.op = jumpt then jumpcond := ne
+    else jumpcond := eq;
+    gentbnzcond(lastnode, jumpcond, true, bufferptrkey, whichbit, pseudobuff.oprnds[1], true);
+    setvalue(nomode_oprnd);
+    end
   else
-    gentbnzcond(lastnode, eq, true, bufferptrkey, whichbit, pseudobuff.oprnds[1], true);
-  setvalue(nomode_oprnd);
-end {eolnx} ;
+    begin
+    gen3(lastnode, buildinst(andinst, true, true), regkeys[zero], bufferptrkey,
+                     settemp(long, imm12_oprnd(whichbit, false)));
+    setvalue(cond_oprnd(eq));
+    end
+end {eolneofx} ;
 
 procedure removefileparam;
 
