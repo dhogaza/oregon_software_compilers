@@ -19,7 +19,7 @@ begin
     get(f);
     end;
 
-  writeln('rewrite(f), put, get and print foo.txt');
+  writeln;writeln('rewrite(f), put, get and print foo.txt');
 
   rewrite(f);
   for ch := 'z' downto 'a' do
@@ -34,7 +34,7 @@ begin
     get(f);
     end;
 
-  writeln('seek(f,2), put, get and print foo.txt');
+  writeln;writeln('seek(f,2), put, get and print foo.txt');
 
   seek(f, 2);
   f^ := '!';
@@ -46,7 +46,7 @@ begin
     get(f);
     end;
 
-  writeln('seek(f,4), get and print foo.txt');
+  writeln;writeln('seek(f,4), get and print foo.txt');
 
   seek(f,4);
   while not eof(f) do
@@ -55,7 +55,7 @@ begin
     get(f);
     end;
 
-  writeln('seek(f,4), read and print foo.txt');
+  writeln;writeln('seek(f,4), read and print foo.txt');
 
   reset(f);
   while not eof(f) do
