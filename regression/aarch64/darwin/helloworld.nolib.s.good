@@ -1917,10 +1917,10 @@ _p_clsall:
 # Line: 786, Stmt: 0
 	add	x15,x29,32
 	add	x15,x15,1
-	add	x14,x29,824
-	add	x14,x14,1
 	mov	x0,x15
-	mov	x1,x14
+	add	x15,x29,824
+	add	x15,x15,1
+	mov	x1,x15
 	bl	_fopen
 	str	x0,[x29,24]
 .L175:
@@ -2585,7 +2585,6 @@ _p_delete:
 # Line: 1042, Stmt: 0
 	add	x15,x29,24
 	add	x15,x15,1
-	str	x15,[x29,-16]
 	mov	x0,x15
 	bl	_remove
 	cbz	w0,.L235
@@ -2689,12 +2688,10 @@ _p_rename:
 # Line: 1063, Stmt: 0
 	add	x15,x28,48
 	add	x15,x15,1
-	add	x14,x29,24
-	add	x14,x14,1
-	str	x15,[x29,-16]
-	str	x14,[x29,-24]
 	mov	x0,x15
-	mov	x1,x14
+	add	x15,x29,24
+	add	x15,x15,1
+	mov	x1,x15
 	bl	_rename
 	cbz	w0,.L242
 .L243:
@@ -2722,12 +2719,10 @@ _p_rename:
 # Line: 1066, Stmt: 0
 	add	x15,x28,48
 	add	x15,x15,1
-	add	x14,x28,312
-	add	x14,x14,1
-	str	x15,[x29,-16]
-	str	x14,[x29,-24]
 	mov	x0,x15
-	mov	x1,x14
+	add	x15,x28,312
+	add	x15,x15,1
+	mov	x1,x15
 	bl	_fopen
 	str	x0,[x28,40]
 # Line: 1067, Stmt: 0
