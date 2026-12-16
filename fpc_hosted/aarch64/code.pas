@@ -6918,7 +6918,8 @@ procedure blockexitx;
       p^.commlabel := globaldatalabel;
       p^.commexternref := 0;
       p^.commownflag := false;
-      p^.commalign := 12;
+      if unixtarget = linux then p^.commalign := 4096
+      else p^.commalign := 12;
 
       if ownsize > 0 then
         begin
@@ -6927,7 +6928,8 @@ procedure blockexitx;
         p^.commsize := ownsize;
         p^.commlabel := 0;
         p^.commexternref := 0;
-        p^.commalign := 12;
+        if unixtarget = linux then p^.commalign := 4096
+        else p^.commalign := 12;
         end;
    
       if savemainsp then
