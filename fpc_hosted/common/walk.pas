@@ -337,8 +337,9 @@ procedure unnestparams(root: exprptr {tree to visit});
       begin
       op := root^.op;
       if root^.action = visit then
-        if (op in [reserve, call, unscall, callparam, unscallparam, sysfn]) or
-           ((op = plusop) and (root^.form = strings)) then
+        if (op in [reserve, call, unscall, callparam, unscallparam]) or
+           (op = sysfn) and not (standardids(root^.oprnds[1].i) in inlinesysfns) or
+           (op = plusop) and (root^.form = strings) then
           walknode(root, k, 0, false)
         else
           begin

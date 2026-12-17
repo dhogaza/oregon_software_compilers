@@ -424,6 +424,11 @@ procedure inittravrs;
 
   begin {inittravrs}
 
+    case targetmachine of
+      aarch64: inlinesysfns := [oddid, absid, cstringid, eolnid, eofid, succid, predid];
+      otherwise inlinesysfns := [];
+      end;
+
     lasttravrslabel := 1;
 
     for o := endexpr to xorop do

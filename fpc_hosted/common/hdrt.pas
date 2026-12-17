@@ -407,5 +407,7 @@ var
   localparamnode: exprptr; {points to node describing local param levop}
   exit_stmtno: unsignedint; {save stmtno of the exit fake statement (VMS)}
 
+  inlinesysfns: set of standardids;
+
 implementation
 end.
