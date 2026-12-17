@@ -5880,6 +5880,26 @@ varkey := regparamkey;
           end;
       end {setexpression} ;
 
+      procedure castscalar(typeptr: formptr);
+
+      { Allow direct casting of an integer to an enum, with range checking }
+
+      begin {castscalar}
+        warnnonstandard(typenotallowed);
+        gettoken;
+        verifytoken(lpar, nolparerr);
+        expression(follow + [rpar, comma, colon], false);
+        if not (resultform in [ints, none]) then
+          begin
+          warnbefore(integerexpected);
+          newresulttype(noneptr);
+          end
+        else newresulttype(typeptr);
+        gencheck(rangechkop, typeptr);
+        oprndstk[sp].typeptr := typeptr;
+        oprndstk[sp].oprndlen := sizeof(typeptr, false);
+        parseextraargs;
+      end {castscalar};
 
     begin {factor}
       off := 0;
@@ -5910,40 +5930,43 @@ varkey := regparamkey;
                 case namekind of
                   noname: illegalident(varptr);
                   constname, scalarname, typename:
-                    begin
-                    pushconstant(follow);
-                    if token in [lbrack, dot, uparrow] then
+                    if (namekind = typename) and (typeptr^.typ = scalars) then
+                      castscalar(typeptr)
+                    else
                       begin
-                      if token = lbrack then warnnonstandard(arrayexpected)
-                      else if token = dot then warnnonstandard(recordexpected);
-                      constpart := 0;
-                      unpacking := false;
-                      constantlen := sizeof(resulttype, false);
-                      dumpconst(constantlen, false);
-                      genoprnd;
-                      sp := sp + 1;
-                      oprndstk[sp].operandkind := varoperand;
-                      oprndstk[sp].cost := 0;
-                      ownvar := false;
-                      selector(true, false, true, false, unpacking, constpart,
-                               constantlen, off, varkey, varlev, ownvar);
-                      lastindex(unpacking, constpart, constantlen);
-                      if unsigned(resulttype, constantlen, unpacking) then
-                        genop(unsvarop)
-                      else genop(varop);
-                      with oprndstk[sp].value_range do
+                      pushconstant(follow);
+                      if token in [lbrack, dot, uparrow] then
                         begin
-                        settyperange(resulttype, optimistic);
-                        pessimistic := optimistic;
+                        if token = lbrack then warnnonstandard(arrayexpected)
+                        else if token = dot then warnnonstandard(recordexpected);
+                        constpart := 0;
+                        unpacking := false;
+                        constantlen := sizeof(resulttype, false);
+                        dumpconst(constantlen, false);
+                        genoprnd;
+                        sp := sp + 1;
+                        oprndstk[sp].operandkind := varoperand;
+                        oprndstk[sp].cost := 0;
+                        ownvar := false;
+                        selector(true, false, true, false, unpacking, constpart,
+                                 constantlen, off, varkey, varlev, ownvar);
+                        lastindex(unpacking, constpart, constantlen);
+                        if unsigned(resulttype, constantlen, unpacking) then
+                          genop(unsvarop)
+                        else genop(varop);
+                        with oprndstk[sp].value_range do
+                          begin
+                          settyperange(resulttype, optimistic);
+                          pessimistic := optimistic;
+                          end;
+                        genint(constantlen);
+                        genint(0);
+                        genint(lastfilekey);
+                        genint(0);
+                        lastfilekey := lastfilekey - 1;
+                        oprndstk[sp].oprndlen := sizeof(resulttype, false);
                         end;
-                      genint(constantlen);
-                      genint(0);
-                      genint(lastfilekey);
-                      genint(0);
-                      lastfilekey := lastfilekey - 1;
-                      oprndstk[sp].oprndlen := sizeof(resulttype, false);
                       end;
-                    end;
                   varname, fieldname, param, constparam, varparam, confparam, varconfparam,
                   constconfparam, boundid:
                     variable(true, true, true, false, true, varptr);

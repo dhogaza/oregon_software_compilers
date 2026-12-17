@@ -1053,6 +1053,7 @@ procedure printlisting(var listing: text {file on which listing is output} );
           wl_str(
                 'Actual parameter type doesn''t match formal parameter type');
         booleanexpected: wl_str('Boolean value expected');
+        integerexpected: wl_str('Integer value expected');
         badarithtype:
           wl_str('Operator cannot be applied to these operand types');
         signedseterr:
